@@ -47,7 +47,7 @@ export function MessagesPage() {
     <div className="mx-auto w-full max-w-[480px] px-4 pb-6 pt-[calc(env(safe-area-inset-top)+14px)]">
       <header className="flex items-center justify-between">
         <div>
-          <p className="text-[11px] font-semibold text-muted">{t('messages.title')}</p>
+          <p className="text-[11px] font-semibold text-muted">VoicePlay</p>
           <h1 className="text-[24px] font-black leading-tight">{t('nav.messages')}</h1>
         </div>
         <Button size="sm" variant="secondary" onClick={() => setPickerOpen(true)} icon={<UserPlus className="h-4 w-4" />}>

@@ -25,7 +25,7 @@ export function GamesPage() {
   return (
     <div className="mx-auto w-full max-w-[480px] px-4 pb-6 pt-[calc(env(safe-area-inset-top)+14px)]">
       <header>
-        <p className="text-[11px] font-semibold text-muted">{t('home.playNow')}</p>
+        <p className="text-[11px] font-semibold text-muted">VoicePlay</p>
         <h1 className="text-[24px] font-black leading-tight">{t('games.title')}</h1>
       </header>
       <div className="mt-4 grid grid-cols-3 gap-1 rounded-2xl border border-line bg-night/80 p-1">

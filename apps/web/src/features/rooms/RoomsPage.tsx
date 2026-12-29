@@ -41,7 +41,7 @@ export function RoomsPage() {
     <div className="mx-auto w-full max-w-[480px] px-4 pb-6 pt-[calc(env(safe-area-inset-top)+14px)]">
       <header className="flex items-center justify-between">
         <div>
-          <p className="text-[11px] font-semibold text-muted">{t('rooms.title')}</p>
+          <p className="text-[11px] font-semibold text-muted">VoicePlay</p>
           <h1 className="text-[24px] font-black leading-tight">{t('nav.rooms')}</h1>
         </div>
         <Button size="sm" onClick={() => setCreateOpen(true)} icon={<Plus className="h-4 w-4" />} className="ps-3 pe-4">

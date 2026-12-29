@@ -207,7 +207,7 @@ export function ProfilePage() {
   return (
     <div className="mx-auto w-full max-w-[480px] pb-6">
       <div className="flex items-center justify-between px-4 pt-[calc(env(safe-area-inset-top)+14px)] pb-1">
-        <p className="text-[11px] font-semibold text-muted">{t('profile.title')}</p>
+        <p className="text-[11px] font-semibold text-muted">VoicePlay</p>
         <div className="flex gap-2">
           <motion.button whileTap={{ scale: 0.9 }} onClick={() => void navigator.share?.({ title: me?.nickname, url: webUrl(`/app/u/${me?.publicId}`) }).catch(() => {})} className="grid h-9 w-9 place-items-center rounded-full bg-night/80 border border-white/8" aria-label="share"><Share2 className="h-4 w-4" /></motion.button>
           <motion.button whileTap={{ scale: 0.9 }} onClick={() => navigate('/app/settings')} className="grid h-9 w-9 place-items-center rounded-full bg-night/80 border border-white/8" aria-label="settings"><SettingsIcon className="h-4 w-4" /></motion.button>
