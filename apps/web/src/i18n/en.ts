@@ -625,6 +625,7 @@ export const en = {
     editTitle: 'Edit profile',
     photo: 'Profile photo',
     cover: 'Cover photo',
+    coverPresetsHint: 'Choose a static banner for your profile.',
     changePhoto: 'Change photo',
     presetHint: 'Or pick a 3D avatar',
     saved: 'Profile updated',

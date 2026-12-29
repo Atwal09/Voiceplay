@@ -10,6 +10,7 @@ import { Segmented } from '@/components/ui/Primitives';
 import { CharacterPortrait } from '@/components/three/character/AnimatedCharacter';
 import { Avatar } from '@/components/ui/Avatar';
 import { CoverArt } from '@/components/art/Artwork';
+import { PROFILE_COVER_PRESETS, ProfileCoverArt, profileCoverPresetKey, profileCoverUrl } from '@/components/profile/ProfileCover';
 import { useAuthStore } from '@/stores/auth';
 import { useAppStore } from '@/stores/app';
 import { useConfig } from '@/hooks/useMe';
@@ -103,6 +104,8 @@ export default function EditProfilePage() {
       const body: Record<string, unknown> = { nickname: nickname.trim(), bio: bio.trim(), gender, country, dateOfBirth: dob || undefined };
       if (guideKey) body.guideKey = guideKey;
       if (usernameChanged) body.username = username.trim().toLowerCase();
+      const coverPresetKey = profileCoverPresetKey(coverUrl);
+      if (coverPresetKey && coverUrl !== me?.coverUrl) body.coverUrl = profileCoverUrl(coverPresetKey);
       // Uploaded photos are saved immediately; a picked 3D avatar is saved with the rest.
       if (avatarUrl?.startsWith('preset:')) body.avatarUrl = avatarUrl;
       const updated = await patch<Me>('/users/me', body);
@@ -120,6 +123,7 @@ export default function EditProfilePage() {
   };
 
   const cover = imageUrl(coverUrl);
+  const coverPreset = profileCoverPresetKey(coverUrl);
   const preset = presetOf(avatarUrl);
 
   return (
@@ -134,7 +138,7 @@ export default function EditProfilePage() {
       </div>
 
       <div className="relative h-[168px] overflow-hidden">
-        {cover ? <img src={cover} alt="" className="h-full w-full object-cover" /> : <CoverArt backgroundKey="nebula" className="h-full w-full" />}
+        {cover ? <img src={cover} alt="" className="h-full w-full object-cover" /> : coverPreset ? <ProfileCoverArt presetKey={coverPreset} className="h-full w-full" /> : <CoverArt backgroundKey="nebula" className="h-full w-full" />}
         <div className="absolute inset-0 bg-gradient-to-t from-midnight via-midnight/30 to-midnight/40" />
         <motion.button whileTap={{ scale: 0.94 }} onClick={() => coverInput.current?.click()} className="absolute bottom-3 end-3 flex h-9 items-center gap-1.5 rounded-full bg-[#07050d]/60 px-3.5 text-[12px] font-semibold backdrop-blur-md border border-white/10">
           {uploading === 'cover' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ImageIcon className="h-3.5 w-3.5" />}
@@ -144,6 +148,30 @@ export default function EditProfilePage() {
       </div>
 
       <div className="mx-auto w-full max-w-[480px] px-4 pb-40">
+        <Field label={t('setup.cover')} hint={t('extra.coverPresetsHint')}>
+          <div className="grid grid-cols-3 gap-2">
+            {PROFILE_COVER_PRESETS.map((coverPresetOption) => {
+              const active = coverPreset === coverPresetOption.key;
+              return (
+                <button
+                  key={coverPresetOption.key}
+                  type="button"
+                  aria-label={t(coverPresetOption.label)}
+                  aria-pressed={active}
+                  onClick={() => setCoverUrl(profileCoverUrl(coverPresetOption.key))}
+                  className={cn('flex min-w-0 flex-col gap-1 rounded-xl border p-1.5 text-start transition active:scale-95', active ? 'border-violet bg-brand/15' : 'border-line bg-night/60')}
+                >
+                  <span className="relative aspect-[2/1] w-full overflow-hidden rounded-lg">
+                    <ProfileCoverArt presetKey={coverPresetOption.key} className="absolute inset-0" />
+                    {active && <Check className="absolute end-1 top-1 h-4 w-4 rounded-full bg-night/80 p-0.5 text-success" />}
+                  </span>
+                  <span className="w-full truncate px-0.5 text-[10px] font-semibold text-muted">{t(coverPresetOption.label)}</span>
+                </button>
+              );
+            })}
+          </div>
+        </Field>
+
         {/* avatar */}
         <div className="-mt-14 flex items-end gap-4">
           <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 20 }} className="relative">

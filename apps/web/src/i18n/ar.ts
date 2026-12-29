@@ -631,6 +631,7 @@ export const ar: Dict = {
     editTitle: 'تعديل الملف',
     photo: 'الصورة الشخصية',
     cover: 'صورة الغلاف',
+    coverPresetsHint: 'اختر غلافاً ثابتاً لملفك الشخصي.',
     changePhoto: 'تغيير الصورة',
     presetHint: 'أو اختر شخصية ثلاثية الأبعاد',
     saved: 'تم تحديث الملف',

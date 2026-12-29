@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/Button';
 import { PageHeader, LevelRing, ProgressBar, Chip, EmptyState, Skeleton } from '@/components/ui/Primitives';
 import { Sheet, Dialog } from '@/components/ui/Overlays';
 import { CardSurface, CoverArt } from '@/components/art/Artwork';
+import { ProfileCoverArt, profileCoverPresetKey } from '@/components/profile/ProfileCover';
 import { RoomCoverArtwork, roomCoverPresetKey } from '@/components/rooms/RoomVisuals';
 import { CharacterPortrait } from '@/components/three/character/AnimatedCharacter';
 import { useAuthStore } from '@/stores/auth';
@@ -50,6 +51,7 @@ export function ProfileHeader({ user, actions, guide3d = true }: { user: PublicU
   const reduce = useAppStore((s) => s.reducedMotion);
   const [copied, setCopied] = useState(false);
   const cover = imageUrl(user.coverUrl);
+  const coverPreset = profileCoverPresetKey(user.coverUrl);
   const progress = levelProgressFromXp(user.xp ?? 0);
   // `Me` carries the VIP level nested while public profiles expose it flat.
   const vipLevel = 'vipLevel' in user ? user.vipLevel : (user.vip?.level ?? 0);
@@ -69,7 +71,7 @@ export function ProfileHeader({ user, actions, guide3d = true }: { user: PublicU
   return (
     <div className="relative">
       <div className="relative h-[150px] overflow-hidden">
-        {cover ? <img src={cover} alt="" className="h-full w-full object-cover" /> : <CoverArt backgroundKey="nebula" className="h-full w-full" />}
+        {cover ? <img src={cover} alt="" className="h-full w-full object-cover" /> : coverPreset ? <ProfileCoverArt presetKey={coverPreset} className="h-full w-full" /> : <CoverArt backgroundKey="nebula" className="h-full w-full" />}
         <div className="absolute inset-0 bg-gradient-to-t from-midnight via-midnight/40 to-transparent" />
         {vipLevel > 0 && <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-gold to-transparent" />}
         {guide3d && (
