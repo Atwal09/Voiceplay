@@ -15,6 +15,7 @@ import { patch, post, get, ApiError } from '@/lib/api';
 import { COUNTRIES } from '@/lib/countries';
 import { cn } from '@/lib/utils';
 import { sfx } from '@/lib/audio';
+import type { Me } from '@/lib/types';
 
 const STEPS = ['identity', 'personal', 'location', 'review'] as const;
 type Step = (typeof STEPS)[number];
@@ -43,7 +44,7 @@ export default function SetupPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
-  const refreshMe = useAuthStore((s) => s.refreshMe);
+  const setUser = useAuthStore((s) => s.setUser);
   const toast = useAppStore((s) => s.toast);
 
   const [avatarUrl, setAvatarUrl] = useState<string | null>(user?.avatarUrl ?? null);
@@ -155,8 +156,8 @@ export default function SetupPage() {
       if (step === 'identity') await patch('/users/me', { username, nickname: nickname.trim(), bio: bio.trim() });
       if (step === 'personal') await patch('/users/me', { dateOfBirth: dob, gender, avatarUrl });
       if (step === 'location') {
-        await patch('/users/me', { country, language });
-        await refreshMe();
+        const updated = await patch<Me>('/users/me', { country, language });
+        setUser(updated);
       }
       setStep(STEPS[index + 1]);
     } catch (e) {
