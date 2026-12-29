@@ -116,7 +116,7 @@ async function main() {
   ok('reuse revokes other sessions', sibling.status === 401, sibling.status);
 
   console.log('▶ profile');
-  const patch = await api('PATCH', '/users/me', { username: `smoke_${stamp}`, nickname: 'Smoke Tester', country: 'Egypt', language: 'ar', gender: 'male', dateOfBirth: '2000-01-01', bio: 'hello', guideKey: 'luna', avatarUrl: 'preset:luna' }, token);
+  const patch = await api('PATCH', '/users/me', { username: `smoke_${stamp}`, nickname: 'Smoke Tester', country: 'Egypt', language: 'ar', gender: 'male', dateOfBirth: '2000-01-01', bio: 'hello', guideKey: 'luna', avatarUrl: 'avatar:male-2' }, token);
   ok('patch profile completes', patch.status === 200 && patch.data.profileCompleted === true, { completion: patch.data.completion, err: patch.data.error });
   const badDob = await api('PATCH', '/users/me', { dateOfBirth: '2020-01-01' }, token);
   ok('underage rejected', badDob.status === 422, badDob.data.error?.message);

@@ -114,7 +114,11 @@ router.patch('/me', validate(patchMeSchema), asyncHandler(async (req, res) => {
     const value = (body as Record<string, unknown>)[key];
     if (value === undefined) continue;
     if (key === 'guideKey' && !ALLOWED_GUIDES.has(value as string)) throw ApiError.unprocessable('Unknown guide character', 'validation_error');
-    if ((key === 'avatarUrl' || key === 'coverUrl') && !(value as string).startsWith(`${config.publicUrl}/uploads/`) && !(value as string).startsWith('preset:')) {
+    const imageValue = value as string;
+    const isUploadedImage = imageValue.startsWith(`${config.publicUrl}/uploads/`);
+    const isGuidePreset = imageValue.startsWith('preset:');
+    const isStaticAvatar = key === 'avatarUrl' && /^avatar:(male|female)-[1-4]$/.test(imageValue);
+    if ((key === 'avatarUrl' || key === 'coverUrl') && !isUploadedImage && !isGuidePreset && !isStaticAvatar) {
       throw ApiError.unprocessable('Invalid image', 'validation_error');
     }
     if ((key === 'dateOfBirth') && value) {
