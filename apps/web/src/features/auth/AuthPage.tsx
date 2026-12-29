@@ -85,7 +85,7 @@ export default function AuthPage() {
         if (issue.path === 'email') message = t('auth.invalidEmail');
         if (issue.path === 'password') {
           if (issue.message.includes('at least 8 characters')) message = t('auth.passwordTooShort');
-          else if (issue.message.includes('too long')) message = t('auth.passwordTooLong');
+          else if (issue.message.includes('at most 15 characters') || issue.message.includes('too long')) message = t('auth.passwordTooLong');
           else if (issue.message.includes('contain a letter')) message = t('auth.passwordNeedsLetter');
         }
         next[issue.path] = next[issue.path] ? `${next[issue.path]}; ${message}` : message;
@@ -115,7 +115,7 @@ export default function AuthPage() {
     if (tab === 'signup') {
       const passwordErrors: string[] = [];
       if (password.length > 0 && password.length < 8) passwordErrors.push(t('auth.passwordTooShort'));
-      if (password.length > 72) passwordErrors.push(t('auth.passwordTooLong'));
+      if (password.length > 15) passwordErrors.push(t('auth.passwordTooLong'));
       if (password.length > 0 && !/[a-zA-Z]/.test(password)) passwordErrors.push(t('auth.passwordNeedsLetter'));
       if (passwordErrors.length > 0) next.password = passwordErrors.join('; ');
       if (!confirm) next.confirm = t('auth.confirmPasswordRequired');
@@ -213,6 +213,11 @@ export default function AuthPage() {
     }
   };
   const doReset = async () => {
+    const passwordErrors: string[] = [];
+    if (newPassword.length < 8) passwordErrors.push(t('auth.passwordTooShort'));
+    if (newPassword.length > 15) passwordErrors.push(t('auth.passwordTooLong'));
+    if (newPassword.length > 0 && !/[a-zA-Z]/.test(newPassword)) passwordErrors.push(t('auth.passwordNeedsLetter'));
+    if (passwordErrors.length > 0) return setError(passwordErrors.join('; '));
     if (newPassword !== newConfirm) return setError(t('auth.passwordsDiffer'));
     setLoading('reset');
     try {
@@ -337,13 +342,14 @@ export default function AuthPage() {
                     value={password}
                     error={fieldErrors.password}
                     onChange={(e) => { setPassword(e.target.value); setFieldErrors((current) => ({ ...current, password: undefined, confirm: undefined })); setError(null); }}
+                    maxLength={tab === 'signup' ? 15 : undefined}
                     autoComplete={tab === 'signup' ? 'new-password' : 'current-password'}
                     leftIcon={<KeyRound className="h-4 w-4" />}
                     hint={tab === 'signup' ? t('auth.passwordRule') : undefined}
                     onKeyDown={(e) => e.key === 'Enter' && void submitEmail()}
                   />
                   {tab === 'signup' && (
-                    <Input type="password" label={t('auth.confirmPassword')} value={confirm} error={fieldErrors.confirm} onChange={(e) => { setConfirm(e.target.value); setFieldErrors((current) => ({ ...current, confirm: undefined })); setError(null); }} autoComplete="new-password" leftIcon={<ShieldCheck className="h-4 w-4" />} />
+                    <Input type="password" label={t('auth.confirmPassword')} value={confirm} error={fieldErrors.confirm} onChange={(e) => { setConfirm(e.target.value); setFieldErrors((current) => ({ ...current, confirm: undefined })); setError(null); }} maxLength={15} autoComplete="new-password" leftIcon={<ShieldCheck className="h-4 w-4" />} />
                   )}
                   {tab === 'signin' && (
                     <button onClick={() => { setMode('forgot'); setError(null); }} className="self-start text-[12px] font-semibold text-muted hover:text-violet">
@@ -426,8 +432,8 @@ export default function AuthPage() {
                   )}
                   {resetStep === 'password' && (
                     <>
-                      <Input type="password" label={t('auth.newPassword')} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} hint={t('auth.passwordRule')} />
-                      <Input type="password" label={t('auth.confirmPassword')} value={newConfirm} onChange={(e) => setNewConfirm(e.target.value)} />
+                      <Input type="password" label={t('auth.newPassword')} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} maxLength={15} hint={t('auth.passwordRule')} />
+                      <Input type="password" label={t('auth.confirmPassword')} value={newConfirm} onChange={(e) => setNewConfirm(e.target.value)} maxLength={15} />
                       <Button size="lg" full loading={loading === 'reset'} onClick={() => void doReset()}>{t('common.confirm')}</Button>
                     </>
                   )}

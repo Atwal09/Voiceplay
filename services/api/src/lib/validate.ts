@@ -35,7 +35,7 @@ export async function parseAsync<T extends z.ZodType>(schema: T, data: unknown):
 export const passwordSchema = z
   .string()
   .min(8, 'Password must be at least 8 characters')
-  .max(72, 'Password is too long')
+  .max(15, 'Password must be at most 15 characters')
   .refine((v) => /[a-zA-Z]/.test(v), 'Password must contain a letter');
 
 export const emailSchema = z.string().trim().toLowerCase().email('Enter a valid email address');

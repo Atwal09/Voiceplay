@@ -384,7 +384,9 @@ function PasswordDialog({ open, onClose }: { open: boolean; onClose: () => void 
   }, [open]);
 
   const submit = async () => {
-    if (!/(?=.*[a-zA-Z]).{8,}/.test(next)) return setError(t('auth.passwordRule'));
+    if (next.length < 8) return setError(t('auth.passwordTooShort'));
+    if (next.length > 15) return setError(t('auth.passwordTooLong'));
+    if (!/[a-zA-Z]/.test(next)) return setError(t('auth.passwordNeedsLetter'));
     if (next !== again) return setError(t('auth.passwordsDiffer'));
     setSaving(true);
     try {
@@ -409,8 +411,8 @@ function PasswordDialog({ open, onClose }: { open: boolean; onClose: () => void 
     <Dialog open={open} onClose={onClose} title={t('settings.changePassword')}>
       <div className="flex flex-col gap-3">
         <Input type={show ? 'text' : 'password'} label={t('settings.currentPassword')} value={current} onChange={(e) => setCurrent(e.target.value)} rightSlot={eye} autoComplete="current-password" />
-        <Input type={show ? 'text' : 'password'} label={t('settings.newPassword')} value={next} onChange={(e) => setNext(e.target.value)} rightSlot={eye} hint={t('auth.passwordRule')} autoComplete="new-password" />
-        <Input type={show ? 'text' : 'password'} label={t('auth.confirmPassword')} value={again} onChange={(e) => setAgain(e.target.value)} rightSlot={eye} autoComplete="new-password" />
+        <Input type={show ? 'text' : 'password'} label={t('settings.newPassword')} value={next} onChange={(e) => setNext(e.target.value)} maxLength={15} rightSlot={eye} hint={t('auth.passwordRule')} autoComplete="new-password" />
+        <Input type={show ? 'text' : 'password'} label={t('auth.confirmPassword')} value={again} onChange={(e) => setAgain(e.target.value)} maxLength={15} rightSlot={eye} autoComplete="new-password" />
         <AnimatePresence>{error && <motion.p initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="rounded-xl bg-danger/12 px-3 py-2 text-[12px] font-medium text-danger">{error}</motion.p>}</AnimatePresence>
         <Button full loading={saving} onClick={() => void submit()} disabled={!current || next.length < 8}>
           {t('common.save')}
