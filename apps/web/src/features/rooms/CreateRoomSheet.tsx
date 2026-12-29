@@ -12,6 +12,7 @@ import { RoomCategoryIcon, ROOM_COVER_PRESETS, RoomCoverArtwork, roomCoverPreset
 import { useConfig } from '@/hooks/useMe';
 import { post, patch, ApiError } from '@/lib/api';
 import { useAppStore } from '@/stores/app';
+import { useAuthStore } from '@/stores/auth';
 import { imageUrl } from '@/lib/avatar';
 import { cn } from '@/lib/utils';
 import type { Room } from '@/lib/types';
@@ -22,6 +23,10 @@ export function CreateRoomSheet({ open, onClose, onCreated, edit }: { open: bool
   const { t } = useTranslation();
   const qc = useQueryClient();
   const { data: config } = useConfig();
+  const me = useAuthStore((s) => s.user);
+  const roomMicLimits = config?.roomMicLimits ?? { min: 3, freeMax: 5, memberMax: 21 };
+  const hasMembership = !!me?.vip;
+  const maxAllowedMics = hasMembership ? roomMicLimits.memberMax : roomMicLimits.freeMax;
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [categoryId, setCategoryId] = useState('');
@@ -31,6 +36,7 @@ export function CreateRoomSheet({ open, onClose, onCreated, edit }: { open: bool
   const [password, setPassword] = useState('');
   const [background, setBackground] = useState<(typeof BACKGROUNDS)[number]>('aurora');
   const [coverUrl, setCoverUrl] = useState<string | null>(null);
+  const [maxMics, setMaxMics] = useState(5);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -44,6 +50,7 @@ export function CreateRoomSheet({ open, onClose, onCreated, edit }: { open: bool
       setIsPrivate(edit.isPrivate);
       setBackground((edit.backgroundKey as (typeof BACKGROUNDS)[number]) ?? 'aurora');
       setCoverUrl(edit.coverUrl);
+      setMaxMics(edit.maxMics);
     } else {
       setName('');
       setDescription('');
@@ -53,9 +60,10 @@ export function CreateRoomSheet({ open, onClose, onCreated, edit }: { open: bool
       setPassword('');
       setBackground('aurora');
       setCoverUrl(`preset:room-cover-${ROOM_COVER_PRESETS[0].key}`);
+      setMaxMics(maxAllowedMics);
     }
     setError(null);
-  }, [open, edit, config]);
+  }, [open, edit, config, maxAllowedMics]);
 
   const addTag = () => {
     const v = tagInput.trim().toLowerCase().replace(/\s+/g, '-');
@@ -69,6 +77,7 @@ export function CreateRoomSheet({ open, onClose, onCreated, edit }: { open: bool
     setError(null);
     try {
       const body: Record<string, unknown> = { name: name.trim(), description: description.trim(), categoryId: categoryId || undefined, tags, isPrivate, backgroundKey: background };
+      if (!edit) body.maxMics = maxMics;
       if (!edit || coverUrl !== edit.coverUrl) body.coverUrl = coverUrl ?? undefined;
       if (isPrivate) body.password = password;
       const room = edit ? await patch<Room>(`/rooms/${edit.id}`, body) : await post<Room>('/rooms', body);
@@ -122,6 +131,24 @@ export function CreateRoomSheet({ open, onClose, onCreated, edit }: { open: bool
             ))}
           </div>
         </Field>
+
+        {!edit && (
+          <Field
+            label={t('rooms.micSeats')}
+            hint={t(hasMembership ? 'rooms.micSeatsMemberHint' : 'rooms.micSeatsFreeHint', { min: roomMicLimits.min, max: maxAllowedMics })}
+          >
+            <select
+              value={maxMics}
+              onChange={(e) => setMaxMics(Number(e.target.value))}
+              aria-label={t('rooms.micSeats')}
+              className="h-12 w-full rounded-2xl border border-line bg-night px-4 text-[15px] text-ink outline-none transition focus:border-brand focus:ring-4 focus:ring-brand/20"
+            >
+              {Array.from({ length: maxAllowedMics - roomMicLimits.min + 1 }, (_, index) => roomMicLimits.min + index).map((count) => (
+                <option key={count} value={count}>{count}</option>
+              ))}
+            </select>
+          </Field>
+        )}
 
         <Field label={t('rooms.tags')} hint={t('rooms.tagsHint')}>
           <div className="rounded-2xl border border-line bg-night/70 p-3">

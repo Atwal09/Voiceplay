@@ -289,6 +289,7 @@ export interface Achievement {
 
 export interface AppConfig {
   platform: { name: string; commission: number; minWithdrawGems: number };
+  roomMicLimits: { min: number; freeMax: number; memberMax: number };
   guides: Array<{ key: GuideKey; name: string; title: string; suggestedFor: Lang[]; description: string }>;
   backgrounds: string[];
   dailyRewards: { days: DailyRewardDay[] };
