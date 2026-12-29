@@ -1,0 +1,23 @@
+node_modules
+dist
+.data
+.env
+.env.local
+.env.*.local
+services/api/uploads/*
+!services/api/uploads/.gitkeep
+*.log
+*.tsbuildinfo
+.DS_Store
+Thumbs.db
+
+# Android (apps/web/android): generated files, copied web assets and signing keys
+apps/web/android/.gradle
+apps/web/android/.idea
+apps/web/android/build
+apps/web/android/app/build
+apps/web/android/local.properties
+apps/web/android/app/src/main/assets/public
+apps/web/android/capacitor-cordova-android-plugins
+*.keystore
+*.jks

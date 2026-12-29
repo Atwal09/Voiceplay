@@ -1,0 +1,24 @@
+{
+  "name": "voiceplay",
+  "private": true,
+  "version": "0.1.0",
+  "description": "VoicePlay – voice chat social platform (app + API)",
+  "scripts": {
+    "dev": "pnpm --parallel --filter @voiceplay/api --filter @voiceplay/web dev",
+    "dev:api": "pnpm --filter @voiceplay/api dev",
+    "dev:web": "pnpm --filter @voiceplay/web dev",
+    "dev:web:lan": "pnpm --filter @voiceplay/web dev:lan",
+    "build": "pnpm -r build",
+    "seed": "pnpm --filter @voiceplay/api seed",
+    "typecheck": "pnpm -r typecheck",
+    "android:sync": "pnpm --filter @voiceplay/web android:sync",
+    "android:apk": "pnpm --filter @voiceplay/web android:apk",
+    "android:run": "pnpm --filter @voiceplay/web android:run",
+    "android:live": "pnpm --filter @voiceplay/web android:live",
+    "android:open": "pnpm --filter @voiceplay/web android:open"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@12.26.0"
+}
