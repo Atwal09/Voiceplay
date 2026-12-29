@@ -18,6 +18,16 @@ import { cn } from '@/lib/utils';
 
 type Mode = 'choose' | 'email' | 'phone' | 'forgot';
 type EmailTab = 'signin' | 'signup';
+type EmailField = 'email' | 'password' | 'confirm';
+type EmailFieldErrors = Partial<Record<EmailField, string>>;
+
+type ValidationIssue = { path: string; message: string };
+
+function isValidationIssue(value: unknown): value is ValidationIssue {
+  return typeof value === 'object' && value !== null &&
+    'path' in value && typeof value.path === 'string' &&
+    'message' in value && typeof value.message === 'string';
+}
 
 function GoogleIcon() {
   return (
@@ -49,6 +59,7 @@ export default function AuthPage() {
   const [tab, setTab] = useState<EmailTab>('signin');
   const [loading, setLoading] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<EmailFieldErrors>({});
 
   const finish = (data: SessionPayload & { isNew?: boolean; verification?: { devCode?: string } }) => {
     sfx.success();
@@ -59,7 +70,33 @@ export default function AuthPage() {
   };
 
   const fail = (e: unknown) => {
-    const err = e as ApiError;
+    const err = e instanceof ApiError ? e : null;
+    if (mode === 'email' && err?.code === 'email_taken') {
+      setFieldErrors({ email: t('auth.emailExists') });
+      setError(null);
+      sfx.error();
+      return;
+    }
+    if (mode === 'email' && err?.code === 'validation_error' && Array.isArray(err.details)) {
+      const next: EmailFieldErrors = {};
+      for (const issue of err.details.filter(isValidationIssue)) {
+        if (issue.path !== 'email' && issue.path !== 'password' && issue.path !== 'confirm') continue;
+        let message = issue.message;
+        if (issue.path === 'email') message = t('auth.invalidEmail');
+        if (issue.path === 'password') {
+          if (issue.message.includes('at least 8 characters')) message = t('auth.passwordTooShort');
+          else if (issue.message.includes('too long')) message = t('auth.passwordTooLong');
+          else if (issue.message.includes('contain a letter')) message = t('auth.passwordNeedsLetter');
+        }
+        next[issue.path] = next[issue.path] ? `${next[issue.path]}; ${message}` : message;
+      }
+      if (Object.keys(next).length > 0) {
+        setFieldErrors(next);
+        setError(null);
+        sfx.error();
+        return;
+      }
+    }
     const key = err?.code === 'invalid_credentials' ? 'auth.invalidCredentials' : err?.code === 'email_taken' ? 'auth.emailExists' : err?.code === 'otp_expired' ? 'auth.enterCode' : null;
     setError(key ? t(key) : err?.message ?? t('errors.unknown'));
     sfx.error();
@@ -71,7 +108,24 @@ export default function AuthPage() {
   const [confirm, setConfirm] = useState('');
   const submitEmail = async () => {
     setError(null);
-    if (tab === 'signup' && password !== confirm) return setError(t('auth.passwordsDiffer'));
+    const next: EmailFieldErrors = {};
+    if (!email.trim()) next.email = t('auth.emailRequired');
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) next.email = t('auth.invalidEmail');
+    if (!password) next.password = t('auth.passwordRequired');
+    if (tab === 'signup') {
+      const passwordErrors: string[] = [];
+      if (password.length > 0 && password.length < 8) passwordErrors.push(t('auth.passwordTooShort'));
+      if (password.length > 72) passwordErrors.push(t('auth.passwordTooLong'));
+      if (password.length > 0 && !/[a-zA-Z]/.test(password)) passwordErrors.push(t('auth.passwordNeedsLetter'));
+      if (passwordErrors.length > 0) next.password = passwordErrors.join('; ');
+      if (!confirm) next.confirm = t('auth.confirmPasswordRequired');
+      else if (password !== confirm) next.confirm = t('auth.passwordsDiffer');
+    }
+    if (Object.keys(next).length > 0) {
+      setFieldErrors(next);
+      return;
+    }
+    setFieldErrors({});
     setLoading('email');
     try {
       const data = await post<any>(tab === 'signup' ? '/auth/register' : '/auth/login', { email, password }, { noAuth: true });
@@ -269,26 +323,27 @@ export default function AuthPage() {
               <div className="rounded-3xl border border-line bg-card/80 p-5 backdrop-blur-md">
                 <div className="mb-5 grid grid-cols-2 rounded-2xl bg-night/80 p-1">
                   {(['signin', 'signup'] as EmailTab[]).map((tb) => (
-                    <button key={tb} onClick={() => { setTab(tb); setError(null); }} className={cn('relative h-10 rounded-xl text-[13px] font-bold transition-colors', tab === tb ? 'text-white' : 'text-muted')}>
+                    <button key={tb} onClick={() => { setTab(tb); setError(null); setFieldErrors({}); }} className={cn('relative h-10 rounded-xl text-[13px] font-bold transition-colors', tab === tb ? 'text-white' : 'text-muted')}>
                       {tab === tb && <motion.span layoutId="auth-tab" className="absolute inset-0 rounded-xl bg-gradient-to-r from-brand to-violet" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
                       <span className="relative">{tb === 'signin' ? t('auth.signIn') : t('auth.signUp')}</span>
                     </button>
                   ))}
                 </div>
                 <div className="flex flex-col gap-3">
-                  <Input type="email" label={t('auth.email')} value={email} onChange={(e) => setEmail(e.target.value)} autoCapitalize="none" autoComplete="email" leftIcon={<Mail className="h-4 w-4" />} />
+                  <Input type="email" label={t('auth.email')} value={email} error={fieldErrors.email} onChange={(e) => { setEmail(e.target.value); setFieldErrors((current) => ({ ...current, email: undefined })); setError(null); }} autoCapitalize="none" autoComplete="email" leftIcon={<Mail className="h-4 w-4" />} />
                   <Input
                     type="password"
                     label={t('auth.password')}
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
+                    error={fieldErrors.password}
+                    onChange={(e) => { setPassword(e.target.value); setFieldErrors((current) => ({ ...current, password: undefined, confirm: undefined })); setError(null); }}
                     autoComplete={tab === 'signup' ? 'new-password' : 'current-password'}
                     leftIcon={<KeyRound className="h-4 w-4" />}
                     hint={tab === 'signup' ? t('auth.passwordRule') : undefined}
                     onKeyDown={(e) => e.key === 'Enter' && void submitEmail()}
                   />
                   {tab === 'signup' && (
-                    <Input type="password" label={t('auth.confirmPassword')} value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" leftIcon={<ShieldCheck className="h-4 w-4" />} />
+                    <Input type="password" label={t('auth.confirmPassword')} value={confirm} error={fieldErrors.confirm} onChange={(e) => { setConfirm(e.target.value); setFieldErrors((current) => ({ ...current, confirm: undefined })); setError(null); }} autoComplete="new-password" leftIcon={<ShieldCheck className="h-4 w-4" />} />
                   )}
                   {tab === 'signin' && (
                     <button onClick={() => { setMode('forgot'); setError(null); }} className="self-start text-[12px] font-semibold text-muted hover:text-violet">
