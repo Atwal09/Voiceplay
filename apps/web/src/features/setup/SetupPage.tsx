@@ -351,11 +351,21 @@ export default function SetupPage() {
                     <ProgressBar value={completionPercent / 100} color={completionPercent === 100 ? '#39C98A' : '#F5C45E'} className="mt-2" glow />
                   </div>
                   {completionPercent < 100 && <p className="text-[12px] text-muted">{t('setup.incompleteHint')}</p>}
-                  <AnimatePresence>
-                    {error && <motion.p className="rounded-xl bg-danger/12 px-3 py-2 text-[12px] font-medium text-danger">{error}</motion.p>}
-                  </AnimatePresence>
                 </div>
               )}
+              <AnimatePresence>
+                {error && (
+                  <motion.p
+                    initial={{ opacity: 0, y: -4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0 }}
+                    role="alert"
+                    className="rounded-xl bg-danger/12 px-3 py-2 text-[12px] font-medium text-danger"
+                  >
+                    {error}
+                  </motion.p>
+                )}
+              </AnimatePresence>
             </motion.div>
           </AnimatePresence>
         </div>
