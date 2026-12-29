@@ -308,6 +308,7 @@ export const ar: Dict = {
     tapToRequest: 'اضغط للطلب',
     voiceConnecting: 'جارٍ توصيل الصوت…',
     voiceLive: 'الصوت متصل',
+    enableAudio: 'اضغط لتفعيل صوت الغرفة',
     voiceUnavailable: 'المايك غير متاح – أنت تستمع فقط',
     voiceListenOnly: 'يستمع',
     micOn: 'المايك مفتوح',

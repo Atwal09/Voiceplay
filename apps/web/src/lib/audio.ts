@@ -28,6 +28,10 @@ export function unlockAudio() {
   ensureCtx();
 }
 
+export function getAudioContext() {
+  return ensureCtx();
+}
+
 type Tone = { freq: number; start: number; dur: number; type?: OscillatorType; gain?: number; slide?: number };
 
 function playTones(tones: Tone[], master = 0.18) {

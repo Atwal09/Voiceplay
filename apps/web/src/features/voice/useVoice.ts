@@ -3,6 +3,7 @@ import { getSocket, emitAck } from '@/lib/socket';
 import { API_BASE } from '@/lib/api';
 import { useRoomStore } from '@/stores/room';
 import { useAuthStore } from '@/stores/auth';
+import { getAudioContext } from '@/lib/audio';
 import type { PublicUser } from '@/lib/types';
 
 /**
@@ -14,6 +15,10 @@ type PC = RTCPeerConnection;
 
 interface Peer {
   pc: PC;
+  audioTransceiver: RTCRtpTransceiver;
+  polite: boolean;
+  makingOffer: boolean;
+  needsOffer: boolean;
   stream?: MediaStream;
   audioEl?: HTMLAudioElement;
   analyser?: AnalyserNode;
@@ -67,12 +72,23 @@ class VoiceEngine {
     socket.on('voice:bye', (p: { from: string }) => this.dropPeer(p.from));
   }
 
-  private makePc(userId: string): PC {
+  private makePc(userId: string): Peer {
     const pc = new RTCPeerConnection({ iceServers: this.iceServers });
+    const audioTransceiver = pc.addTransceiver('audio', { direction: this.local ? 'sendrecv' : 'recvonly' });
+    const peer: Peer = {
+      pc,
+      audioTransceiver,
+      polite: (useAuthStore.getState().user?.id ?? '') > userId,
+      makingOffer: false,
+      needsOffer: false,
+    };
     pc.onicecandidate = (e) => {
       if (e.candidate) getSocket()?.emit('voice:ice', { to: userId, data: e.candidate.toJSON() });
     };
-    pc.ontrack = (e) => this.attachRemote(userId, e.streams[0]);
+    pc.ontrack = (e) => {
+      const stream = e.streams[0];
+      if (stream) this.attachRemote(userId, stream);
+    };
     pc.oniceconnectionstatechange = () => {
       if (pc.iceConnectionState === 'failed' || pc.iceConnectionState === 'closed') {
         // Let ICE restart once before giving up
@@ -87,36 +103,59 @@ class VoiceEngine {
         }, 5000);
       }
     };
-    if (this.local) for (const track of this.local.getTracks()) pc.addTrack(track, this.local);
-    return pc;
+    return peer;
   }
 
   private async sendOffer(userId: string) {
     const peer = this.peers.get(userId);
     if (!peer) return;
-    const offer = await peer.pc.createOffer();
-    await peer.pc.setLocalDescription(offer);
-    getSocket()?.emit('voice:offer', { to: userId, data: offer });
+    peer.needsOffer = true;
+    if (peer.makingOffer || peer.pc.signalingState !== 'stable') return;
+    peer.needsOffer = false;
+    peer.makingOffer = true;
+    try {
+      const offer = await peer.pc.createOffer();
+      await peer.pc.setLocalDescription(offer);
+      getSocket()?.emit('voice:offer', { to: userId, data: peer.pc.localDescription });
+    } catch (e) {
+      peer.needsOffer = true;
+      console.warn('[voice] offer failed', e);
+    } finally {
+      peer.makingOffer = false;
+    }
   }
 
   private async connectTo(userId: string, offer: boolean) {
     if (this.peers.has(userId)) return;
-    const pc = this.makePc(userId);
-    this.peers.set(userId, { pc });
-    if (offer) await this.sendOffer(userId);
+    const peer = this.makePc(userId);
+    this.peers.set(userId, peer);
+    try {
+      const track = this.local?.getAudioTracks()[0];
+      if (track) await peer.audioTransceiver.sender.replaceTrack(track);
+      if (offer) await this.sendOffer(userId);
+    } catch (e) {
+      console.warn('[voice] peer connection setup failed', e);
+      this.dropPeer(userId, false);
+    }
   }
 
   private async onOffer(from: string, data: RTCSessionDescriptionInit) {
     let peer = this.peers.get(from);
-    if (!peer) {
-      peer = { pc: this.makePc(from) };
-      this.peers.set(from, peer);
-    }
     try {
+      if (!peer) {
+        peer = this.makePc(from);
+        this.peers.set(from, peer);
+        const track = this.local?.getAudioTracks()[0];
+        if (track) await peer.audioTransceiver.sender.replaceTrack(track);
+      }
+      const collision = peer.makingOffer || peer.pc.signalingState !== 'stable';
+      if (collision && !peer.polite) return;
+      if (collision) await peer.pc.setLocalDescription({ type: 'rollback' });
       await peer.pc.setRemoteDescription(data);
       const answer = await peer.pc.createAnswer();
       await peer.pc.setLocalDescription(answer);
-      getSocket()?.emit('voice:answer', { to: from, data: answer });
+      getSocket()?.emit('voice:answer', { to: from, data: peer.pc.localDescription });
+      if (peer.needsOffer) void this.sendOffer(from);
     } catch (e) {
       console.warn('[voice] offer failed', e);
     }
@@ -124,7 +163,10 @@ class VoiceEngine {
 
   private async onAnswer(from: string, data: RTCSessionDescriptionInit) {
     try {
-      await this.peers.get(from)?.pc.setRemoteDescription(data);
+      const peer = this.peers.get(from);
+      if (!peer) return;
+      await peer.pc.setRemoteDescription(data);
+      if (peer.needsOffer) void this.sendOffer(from);
     } catch (e) {
       console.warn('[voice] answer failed', e);
     }
@@ -138,24 +180,30 @@ class VoiceEngine {
     const peer = this.peers.get(userId);
     if (!peer || peer.stream?.id === stream.id) return;
     peer.stream = stream;
-    const el = new Audio();
-    el.autoplay = true;
-    el.srcObject = stream;
-    el.style.display = 'none';
-    document.body.appendChild(el);
-    peer.audioEl = el;
-    void el.play().catch(() => {});
-    // speaking detection for the remote speaker
     try {
-      if (!this.ctx) this.ctx = new AudioContext();
-      const src = this.ctx.createMediaStreamSource(stream);
-      const analyser = this.ctx.createAnalyser();
+      const ctx = getAudioContext();
+      if (!ctx) throw new Error('Web Audio is unavailable');
+      this.ctx = ctx;
+      const src = ctx.createMediaStreamSource(stream);
+      const analyser = ctx.createAnalyser();
       analyser.fftSize = 512;
       src.connect(analyser);
+      analyser.connect(ctx.destination);
       peer.analyser = analyser;
       peer.src = src;
-    } catch {
-      /* analysis optional */
+    } catch (e) {
+      console.warn('[voice] Web Audio output unavailable; using audio element', e);
+      const el = new Audio();
+      el.autoplay = true;
+      el.setAttribute('playsinline', '');
+      el.srcObject = stream;
+      el.style.display = 'none';
+      document.body.appendChild(el);
+      peer.audioEl = el;
+      void el.play().catch((error) => {
+        console.warn('[voice] remote audio playback failed', error);
+        this.onError?.('audio_playback');
+      });
     }
   }
 
@@ -183,16 +231,23 @@ class VoiceEngine {
       this.local = stream;
       this.publishing = true;
       this.setStatus('live');
-      // Offers go to everyone currently in the room (newcomer initiates).
-      const listeners = useRoomStore.getState().listeners.map((l) => l.id);
+      const track = stream.getAudioTracks()[0];
+      if (!track) throw new Error('Microphone stream did not contain an audio track');
+      for (const [id, peer] of this.peers) {
+        await peer.audioTransceiver.sender.replaceTrack(track);
+        if (peer.audioTransceiver.direction !== 'sendrecv') peer.audioTransceiver.direction = 'sendrecv';
+        peer.needsOffer = peer.audioTransceiver.currentDirection !== 'sendrecv';
+        if (peer.needsOffer) void this.sendOffer(id);
+      }
       const me = useAuthStore.getState().user?.id;
-      for (const id of listeners) if (id !== me) void this.connectTo(id, true);
-      for (const peer of this.peers.values()) {
-        for (const track of stream.getTracks()) peer.pc.addTrack(track, stream);
+      for (const listener of useRoomStore.getState().listeners) {
+        if (listener.id !== me) void this.connectTo(listener.id, true);
       }
       if (!this.raf) this.raf = requestAnimationFrame(this.loop);
       this.applyMute();
     } catch (e) {
+      this.local?.getTracks().forEach((track) => track.stop());
+      this.local = null;
       this.publishing = false;
       this.setStatus('listen-only');
       this.onError?.((e as DOMException)?.name === 'NotAllowedError' ? 'mic_permission' : 'mic_unavailable');
@@ -203,19 +258,26 @@ class VoiceEngine {
     this.publishing = false;
     this.local?.getTracks().forEach((t) => t.stop());
     this.local = null;
-    // Replace the audio track with silence: renegotiate with no tracks
     for (const [id, peer] of this.peers) {
-      const senders = peer.pc.getSenders().filter((s) => s.track?.kind === 'audio');
-      for (const s of senders) {
-        try {
-          peer.pc.removeTrack(s);
-        } catch {
-          /* ignore */
-        }
-      }
-      void this.sendOffer(id);
+      void peer.audioTransceiver.sender.replaceTrack(null).then(() => {
+        peer.audioTransceiver.direction = 'recvonly';
+        peer.needsOffer = true;
+        void this.sendOffer(id);
+      }).catch((e) => {
+        console.warn('[voice] microphone track removal failed', e);
+      });
     }
     this.setStatus(this.peers.size ? 'listen-only' : 'idle');
+  }
+
+  async enableAudioPlayback() {
+    const ctx = getAudioContext();
+    if (ctx) {
+      this.ctx = ctx;
+      await ctx.resume();
+    }
+    await Promise.all([...this.peers.values()].flatMap((peer) => peer.audioEl ? [peer.audioEl.play()] : []));
+    useRoomStore.setState({ voiceError: null });
   }
 
   setMuted(muted: boolean) {
@@ -242,8 +304,12 @@ class VoiceEngine {
   }
 
   /** Keep a listener's subscriptions in sync with who is on mic. */
-  syncPublishers(seats: Array<{ user: PublicUser | null }>, meId: string | undefined) {
+  syncPublishers(seats: Array<{ user: PublicUser | null; muted: boolean }>, meId: string | undefined) {
     const seated = new Set(seats.filter((s) => s.user).map((s) => s.user!.id));
+    for (const seat of seats) {
+      const userId = seat.user?.id;
+      if (userId && userId !== meId && !seat.muted && !this.peers.has(userId)) void this.connectTo(userId, true);
+    }
     for (const id of [...this.peers.keys()]) {
       const stillTalking = seated.has(id) || this.publishing; // keep links to listeners while I am publishing
       if (!stillTalking) this.dropPeer(id, false);
@@ -260,7 +326,8 @@ class VoiceEngine {
     const buf = new Uint8Array(256);
     // local speaking
     if (this.local && !useRoomStore.getState().mySeatMuted) {
-      if (!this.ctx) this.ctx = new AudioContext();
+      if (!this.ctx) this.ctx = getAudioContext();
+      if (!this.ctx) return;
       if (!this._localAnalyser && this.local) {
         this._localAnalyser = this.ctx.createAnalyser();
         this._localAnalyser.fftSize = 512;

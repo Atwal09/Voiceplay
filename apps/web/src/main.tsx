@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App';
+import { unlockAudio } from './lib/audio';
 import './lib/devlog';
 import { initNativeApp, hideNativeSplash } from './lib/native';
 import '@/styles/global.css';
@@ -63,7 +64,7 @@ window.addEventListener('vite:preloadError', (event) => {
 function Root() {
   // Unlock WebAudio on the first gesture (mobile browsers require it).
   useEffect(() => {
-    const unlock = () => import('@/lib/audio').then((m) => m.unlockAudio());
+    const unlock = () => unlockAudio();
     window.addEventListener('pointerdown', unlock, { once: true });
     window.addEventListener('keydown', unlock, { once: true });
     return () => {

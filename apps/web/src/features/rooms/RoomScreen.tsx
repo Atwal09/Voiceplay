@@ -26,6 +26,7 @@ import { useKeepAwake } from '@/lib/native';
 import { imageUrl } from '@/lib/avatar';
 import { cn } from '@/lib/utils';
 import { sfx } from '@/lib/audio';
+import { voice } from '@/features/voice/useVoice';
 import { useUserActions } from '@/lib/actions';
 import type { PublicUser, Room, RoomMessage as RoomMessageT, Seat as SeatT } from '@/lib/types';
 
@@ -431,6 +432,18 @@ export function RoomScreen() {
 
       {/* voice status */}
       <AnimatePresence>
+        {room.voiceError === 'audio_playback' && (
+          <motion.button
+            type="button"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => void voice.enableAudioPlayback().catch((error) => console.warn('[voice] audio unlock failed', error))}
+            className="relative z-10 mx-auto mb-1 rounded-full bg-gold/20 px-3 py-1 text-[11px] font-semibold text-gold"
+          >
+            {t('room.enableAudio')}
+          </motion.button>
+        )}
         {mySeatIndex !== null && micStatusText && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="relative z-10 mx-auto mb-1 flex items-center gap-1.5 rounded-full bg-night/70 px-3 py-1 text-[11px] font-semibold text-muted backdrop-blur">
             <span className={cn('h-1.5 w-1.5 rounded-full', room.voiceStatus === 'live' ? 'bg-success' : 'bg-gold animate-pulse')} />

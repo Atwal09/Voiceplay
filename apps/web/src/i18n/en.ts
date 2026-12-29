@@ -302,6 +302,7 @@ export const en = {
     tapToRequest: 'Tap to request',
     voiceConnecting: 'Connecting voice…',
     voiceLive: 'Voice connected',
+    enableAudio: 'Tap to enable room audio',
     voiceUnavailable: 'Microphone unavailable – you are listening only',
     voiceListenOnly: 'Listening',
     micOn: 'Mic on',
