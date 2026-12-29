@@ -7,7 +7,7 @@ import { Crown, Check, Sparkles, BadgeCheck, Zap, Lock, Wallet } from 'lucide-re
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Overlays';
 import { PageHeader, CoinIcon, Skeleton, ErrorState, Chip } from '@/components/ui/Primitives';
-import { TiltCard } from '@/components/art/Artwork';
+import { CardSurface } from '@/components/art/Artwork';
 import { Avatar, VipBadge } from '@/components/ui/Avatar';
 import { CharacterPortrait } from '@/components/three/character/AnimatedCharacter';
 import { useAuthStore } from '@/stores/auth';
@@ -88,7 +88,7 @@ export default function VipPage() {
 
       <div className="mx-auto w-full max-w-[480px] px-4 pb-10">
         {/* membership card */}
-        <TiltCard className="overflow-hidden rounded-[28px] border border-white/10 p-5 shadow-card" maxTilt={6}>
+        <CardSurface className="overflow-hidden rounded-[28px] border border-white/10 p-5 shadow-card">
           <div className="absolute inset-0 bg-gradient-to-br from-[#3a2a6e] via-[#241a45] to-[#151027]" />
           <div className="pointer-events-none absolute -top-10 end-[-30px] h-40 w-40 rounded-full blur-3xl" style={{ background: `${activeColor}55` }} />
           <div className="relative flex items-center gap-4">
@@ -116,7 +116,7 @@ export default function VipPage() {
               {t('extra.choosePlan')}
             </Button>
           )}
-        </TiltCard>
+        </CardSurface>
 
         {/* privilege preview */}
         <div className="mt-4 grid grid-cols-3 gap-2">
@@ -151,7 +151,7 @@ export default function VipPage() {
               const isCurrent = !!active && active.level === p.level;
               return (
                 <motion.div key={p.id} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.07 }}>
-                  <TiltCard className={cn('rounded-[26px] border bg-card/80 p-4', isCurrent ? 'bg-gradient-to-b from-white/6 to-transparent' : 'border-line/60')} maxTilt={4} glare={false}>
+                  <CardSurface className={cn('rounded-[26px] border bg-card/80 p-4', isCurrent ? 'bg-gradient-to-b from-white/6 to-transparent' : 'border-line/60')}>
                     <div className="pointer-events-none absolute inset-x-0 top-0 h-1 rounded-t-[26px]" style={{ background: `linear-gradient(90deg, transparent, ${color}, transparent)` }} />
                     <div className="flex items-start gap-3">
                       <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl" style={{ background: `${color}22`, color, boxShadow: `0 0 20px -6px ${color}` }}>
@@ -188,7 +188,7 @@ export default function VipPage() {
                     >
                       {isCurrent ? t('vip.renew') : t('vip.purchase', { plan: p.name })}
                     </Button>
-                  </TiltCard>
+                  </CardSurface>
                 </motion.div>
               );
             })}

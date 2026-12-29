@@ -3,7 +3,7 @@ import { motion } from 'motion/react';
 import { Users, Lock, Mic } from 'lucide-react';
 import { Avatar } from '@/components/ui/Avatar';
 import { Chip } from '@/components/ui/Primitives';
-import { CoverArt, TiltCard } from '@/components/art/Artwork';
+import { CardSurface, CoverArt } from '@/components/art/Artwork';
 import { RoomCoverArtwork, roomCoverPresetKey } from '@/components/rooms/RoomVisuals';
 import { imageUrl } from '@/lib/avatar';
 import { compact, cn } from '@/lib/utils';
@@ -69,7 +69,7 @@ export function RoomCard({ room, size = 'compact', index = 0, fillWidth = false,
   const featured = size === 'featured';
   const width = fillWidth ? 'w-full min-w-0' : featured ? 'w-[300px]' : 'w-[200px]';
   return (
-    <TiltCard className={cn(!fillWidth && 'shrink-0', width)} maxTilt={featured ? 9 : 6}>
+    <CardSurface className={cn(!fillWidth && 'shrink-0', width)}>
       <motion.button whileTap={{ scale: 0.97 }} onClick={() => navigate(`/app/room/${room.id}`)} className="block w-full overflow-hidden rounded-[22px] border border-white/8 bg-card text-start shadow-card">
         <div className={cn('relative overflow-hidden', featured ? 'h-[160px]' : dense ? 'h-[90px]' : 'h-[110px]')}>
           {cover ? <img src={cover} alt="" className="h-full w-full object-cover" /> : coverPreset ? <RoomCoverArtwork presetKey={coverPreset} /> : <CoverArt backgroundKey={room.backgroundKey} className="h-full w-full" />}
@@ -102,6 +102,6 @@ export function RoomCard({ room, size = 'compact', index = 0, fillWidth = false,
           </div>
         </div>
       </motion.button>
-    </TiltCard>
+    </CardSurface>
   );
 }

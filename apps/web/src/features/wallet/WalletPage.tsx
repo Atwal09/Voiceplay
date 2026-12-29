@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { Input, Field } from '@/components/ui/Input';
 import { Sheet, Dialog } from '@/components/ui/Overlays';
 import { PageHeader, Segmented, Pills, Chip, Skeleton, EmptyState, ErrorState, CoinIcon, GemIcon } from '@/components/ui/Primitives';
-import { TiltCard } from '@/components/art/Artwork';
+import { CardSurface } from '@/components/art/Artwork';
 import { CharacterPortrait } from '@/components/three/character/AnimatedCharacter';
 import { useAuthStore } from '@/stores/auth';
 import { useAppStore } from '@/stores/app';
@@ -145,7 +145,7 @@ export default function WalletPage() {
 
       <div className="mx-auto w-full max-w-[480px] px-4 pb-10 pt-3">
         {/* balance card */}
-        <TiltCard className="overflow-hidden rounded-[28px] border border-white/10 bg-gradient-to-br from-[#3a2a6e] via-[#241a45] to-[#151027] p-4 sm:p-5 shadow-card" maxTilt={5}>
+        <CardSurface className="overflow-hidden rounded-[28px] border border-white/10 bg-gradient-to-br from-[#3a2a6e] via-[#241a45] to-[#151027] p-4 sm:p-5 shadow-card">
           <div className="pointer-events-none absolute -top-16 end-[-40px] h-44 w-44 rounded-full bg-gold/20 blur-3xl" />
           <div className="relative">
             <p className="text-[12px] font-semibold uppercase tracking-wider text-muted">{t('wallet.balance')}</p>
@@ -166,7 +166,7 @@ export default function WalletPage() {
               <p>{t('wallet.gemsHint')}</p>
             </div>
           </div>
-        </TiltCard>
+        </CardSurface>
 
         {/* tabs */}
         <div className="sticky top-[calc(env(safe-area-inset-top)+60px)] z-20 -mx-4 bg-midnight px-4 py-3">

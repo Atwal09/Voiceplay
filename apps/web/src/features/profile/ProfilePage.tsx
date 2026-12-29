@@ -10,7 +10,7 @@ import { Avatar, VipBadge } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { PageHeader, LevelRing, ProgressBar, Chip, EmptyState, Skeleton } from '@/components/ui/Primitives';
 import { Sheet, Dialog } from '@/components/ui/Overlays';
-import { CoverArt, TiltCard } from '@/components/art/Artwork';
+import { CardSurface, CoverArt } from '@/components/art/Artwork';
 import { RoomCoverArtwork, roomCoverPresetKey } from '@/components/rooms/RoomVisuals';
 import { CharacterPortrait } from '@/components/three/character/AnimatedCharacter';
 import { useAuthStore } from '@/stores/auth';
@@ -250,7 +250,7 @@ export function ProfilePage() {
 
       <section className="mt-5 px-4">
         <h3 className="mb-2 text-[15px] font-extrabold">{t('profile.account')}</h3>
-        <TiltCard className="rounded-[22px] border border-line/60 bg-card/80 p-2" glare={false} maxTilt={4}>
+        <CardSurface className="rounded-[22px] border border-line/60 bg-card/80 p-2">
           {centre.map((c, i) => (
             <button key={c.label} onClick={() => navigate(c.path)} className={cn('flex w-full items-center gap-3 rounded-xl px-3 py-3 text-start transition hover:bg-white/4 active:scale-[0.99]', i > 0 && 'border-t border-white/5')}>
               <span className="grid h-9 w-9 place-items-center rounded-xl" style={{ background: `${c.color}22`, color: c.color }}>{c.icon}</span>
@@ -260,7 +260,7 @@ export function ProfilePage() {
               </span>
             </button>
           ))}
-        </TiltCard>
+        </CardSurface>
       </section>
     </div>
   );
