@@ -15,6 +15,8 @@ const router = Router();
 router.use(requireAuth);
 
 export const BACKGROUNDS = ['aurora', 'nebula', 'sunset', 'forest', 'ocean', 'gold'] as const;
+export const MIN_ROOM_MICS = 3;
+export const FREE_ROOM_MAX_MICS = 5;
 
 const ROOM_SELECT = `
   r.id, r.owner_id, r.name, r.description, r.cover_url, r.background_key, r.category_id, r.tags, r.is_private,
@@ -146,6 +148,7 @@ const createSchema = z.object({
   password: z.string().min(4, 'Password must be at least 4 characters').max(32).optional(),
   coverUrl: z.string().max(400).optional(),
   backgroundKey: z.enum(BACKGROUNDS).optional(),
+  maxMics: z.number().int().min(MIN_ROOM_MICS).max(5000).optional(),
   capacity: z.number().int().min(2).max(5000).optional(),
   announcement: z.string().trim().max(160).optional(),
 });
@@ -154,6 +157,16 @@ router.post('/', validate(createSchema), asyncHandler(async (req, res) => {
   const me = req.user!.id;
   const body = req.body as z.infer<typeof createSchema>;
   const rules = await getSetting<{ maxRoomsPerUser: number; defaultCapacity: number; maxMics: number }>('rooms');
+  const membership = await one<{ level: number | null }>(
+    'select max(level)::int as level from vip_subscriptions where user_id = $1 and expires_at > now()',
+    [me],
+  );
+  const memberMaxMics = Math.max(20, rules.maxMics);
+  const maxAllowedMics = membership?.level ? memberMaxMics : FREE_ROOM_MAX_MICS;
+  const maxMics = body.maxMics ?? maxAllowedMics;
+  if (maxMics > maxAllowedMics) {
+    throw ApiError.unprocessable(`Your plan allows up to ${maxAllowedMics} mic seats`, 'room_mic_limit');
+  }
   const count = await one<{ n: number }>("select count(*)::int as n from rooms where owner_id = $1 and status = 'active'", [me]);
   if ((count?.n ?? 0) >= rules.maxRoomsPerUser) throw ApiError.conflict(`You can host up to ${rules.maxRoomsPerUser} active rooms`, 'room_limit');
 
@@ -177,7 +190,7 @@ router.post('/', validate(createSchema), asyncHandler(async (req, res) => {
       body.isPrivate ?? false,
       body.password ? await bcrypt.hash(body.password, 10) : null,
       body.capacity ?? rules.defaultCapacity,
-      Math.max(20, rules.maxMics),
+      maxMics,
     ],
   );
   await one('update users set is_host = true where id = $1', [me]);

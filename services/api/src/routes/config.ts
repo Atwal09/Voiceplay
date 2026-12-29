@@ -4,7 +4,7 @@ import { asyncHandler } from '../lib/http.js';
 import { optionalAuth } from '../lib/auth.js';
 import { GIFT_SELECT, giftActiveSql, toGift, type GiftRow } from '../lib/gifts.js';
 import { getSetting } from '../lib/settings.js';
-import { BACKGROUNDS } from './rooms.js';
+import { BACKGROUNDS, FREE_ROOM_MAX_MICS, MIN_ROOM_MICS } from './rooms.js';
 
 const router = Router();
 router.use(optionalAuth);
@@ -22,7 +22,7 @@ export const GUIDES = [
 /** Everything the app needs at boot: catalogues, configs and CMS content. */
 router.get('/', asyncHandler(async (_req, res) => {
   if (cache && Date.now() - cache.at < 15_000) return res.json(cache.data);
-  const [platform, daily, spin, missions, games, roomCategories, banners, packages, vipPlans, achievements, giftCategories, giftRows] = await Promise.all([
+  const [platform, daily, spin, missions, games, roomCategories, banners, packages, vipPlans, achievements, giftCategories, giftRows, roomRules] = await Promise.all([
     getSetting('platform'),
     getSetting('daily_rewards'),
     getSetting('spin_wheel'),
@@ -39,10 +39,16 @@ router.get('/', asyncHandler(async (_req, res) => {
     many('select key, name, description, icon, xp_reward, coins_reward, gems_reward, sort_order from achievements order by sort_order'),
     many('select id, name, slug, sort_order from gift_categories order by sort_order'),
     many<GiftRow & { category_id: string | null }>(`select ${GIFT_SELECT}, g.category_id from gifts g where ${giftActiveSql()} order by g.sort_order, g.price`),
+    getSetting<{ maxMics: number }>('rooms'),
   ]);
 
   const data = {
     platform,
+    roomMicLimits: {
+      min: MIN_ROOM_MICS,
+      freeMax: FREE_ROOM_MAX_MICS,
+      memberMax: Math.max(20, roomRules.maxMics),
+    },
     guides: GUIDES,
     backgrounds: BACKGROUNDS,
     dailyRewards: daily,
