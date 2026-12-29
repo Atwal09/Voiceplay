@@ -186,8 +186,10 @@ async function main() {
   ok('level progress', level.data.level >= 1 && level.data.needed > 0, level.data);
 
   console.log('▶ realtime room');
-  const createRoom = await api('POST', '/rooms', { name: `Smoke Room ${stamp}`, categoryId: cfg.data.roomCategories[0].id, tags: ['test'] }, token);
-  ok('create room', createRoom.status === 201 && createRoom.data.maxMics >= 20, createRoom.data.error ?? createRoom.data.maxMics);
+  const createRoom = await api('POST', '/rooms', { name: `Smoke Room ${stamp}`, categoryId: cfg.data.roomCategories[0].id, tags: ['test'], maxMics: 3 }, token);
+  ok('create room with 3 mic seats', createRoom.status === 201 && createRoom.data.maxMics === 3, createRoom.data.error ?? createRoom.data.maxMics);
+  const tooManyMics = await api('POST', '/rooms', { name: `Over-limit Room ${stamp}`, maxMics: 6 }, token);
+  ok('free mic-seat limit enforced', tooManyMics.status === 422 && tooManyMics.data.error?.code === 'room_mic_limit', tooManyMics.data.error ?? tooManyMics.status);
   const other = await api('POST', '/auth/register', { email: email2, password: 'Smoke1234!' });
   const token2 = other.data.accessToken;
   const s1 = await connect(token);
