@@ -113,7 +113,9 @@ export function startCounterFlush() {
     for (const state of live.values()) {
       try {
         await one(
-          `update rooms set listener_count = $2, is_live = $3, updated_at = now() where id = $1`,
+          `update rooms set listener_count = $2,
+           is_live = case when status = 'active' then $3 else false end,
+           updated_at = now() where id = $1`,
           [state.roomId, state.listeners.size, state.listeners.size > 0],
         );
       } catch (e) {

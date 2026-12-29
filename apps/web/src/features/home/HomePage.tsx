@@ -3,16 +3,15 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'motion/react';
 import { useTranslation } from 'react-i18next';
-import { Bell, ChevronRight, Gift, Trophy, Dice5, Sparkles, Zap, ShieldCheck, Gamepad2, Swords, Mic2 } from 'lucide-react';
+import { Award, Bell, ChevronRight, Gift, Trophy, Dice5, Sparkles, ShieldCheck, Gamepad2, Mic2, Swords, Zap } from 'lucide-react';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
-import { CurrencyPill, Skeleton, EmptyState } from '@/components/ui/Primitives';
+import { CurrencyPill, EmptyState, Skeleton } from '@/components/ui/Primitives';
 import { OtpInput } from '@/components/ui/Input';
 import { Dialog } from '@/components/ui/Overlays';
-import { BannerArt, GameArt, TiltCard } from '@/components/art/Artwork';
-import { Logo } from '@/features/splash/Splash';
-import { RoomCard } from '@/features/rooms/RoomCard';
+import { BannerArt } from '@/components/art/Artwork';
 import { DailyRewardSheet } from '@/features/rewards/DailyRewardSheet';
+import { RoomCard } from '@/features/rooms/RoomCard';
 import { useAuthStore } from '@/stores/auth';
 import { useAppStore } from '@/stores/app';
 import { useConfig } from '@/hooks/useMe';
@@ -20,7 +19,6 @@ import { get, post, ApiError } from '@/lib/api';
 import { useSocketEvent } from '@/lib/socket';
 import { useUserActions } from '@/lib/actions';
 import { cn } from '@/lib/utils';
-import { sfx } from '@/lib/audio';
 import type { Room, PublicUser } from '@/lib/types';
 
 export function HomePage() {
@@ -48,16 +46,10 @@ export function HomePage() {
   }, [notifications, setUnread]);
 
   const banners = config?.banners ?? [];
-  useEffect(() => {
-    if (banners.length < 2) return;
-    const t = setInterval(() => setBanner((b) => (b + 1) % banners.length), 4500);
-    return () => clearInterval(t);
-  }, [banners.length]);
-
   const hour = new Date().getHours();
   const greeting = hour < 12 ? t('home.goodMorning') : hour < 17 ? t('home.goodAfternoon') : t('home.goodEvening');
   const live = useMemo(() => (rooms ?? []).filter((r) => r.isLive), [rooms]);
-  const featured = live[0] ?? rooms?.[0];
+  const homeRooms = live.length >= 2 ? live.slice(0, 6) : (rooms ?? []).slice(0, 6);
   const games = (config?.games ?? []).filter((g) => g.active);
 
   const verify = async () => {
@@ -78,17 +70,17 @@ export function HomePage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-[480px] px-4 pb-6 pt-[calc(env(safe-area-inset-top)+14px)]">
+    <div className="mx-auto min-h-full w-full max-w-[480px] bg-midnight px-3.5 pb-6 pt-[calc(env(safe-area-inset-top)+10px)] text-[#f2f1ff]">
       {/* header */}
-      <header className="flex items-center gap-3">
-        <Logo size={36} />
+      <header className="flex items-center gap-2">
+        <Avatar src={user?.avatarUrl} name={user?.nickname} size={32} vipLevel={user?.vip?.level ?? 0} />
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-semibold text-muted">{greeting}</p>
-          <h1 className="truncate text-[19px] font-extrabold leading-tight">{user?.nickname}</h1>
+          <p className="text-[9px] font-semibold text-muted">{greeting}</p>
+          <h1 className="truncate text-[16px] font-extrabold leading-tight">{user?.nickname}</h1>
         </div>
         <CurrencyPill value={user?.coins ?? 0} onClick={() => navigate('/app/wallet')} />
-        <motion.button whileTap={{ scale: 0.9 }} onClick={() => navigate('/app/notifications')} className="relative grid h-9 w-9 place-items-center rounded-full border border-white/8 bg-night/80" aria-label="notifications">
-          <Bell className="h-[18px] w-[18px] text-ink/85" />
+        <motion.button whileTap={{ scale: 0.9 }} onClick={() => navigate('/app/notifications')} className="relative grid h-8 w-8 place-items-center rounded-full border border-white/10 bg-card/80" aria-label="notifications">
+          <Bell className="h-4 w-4 text-ink/85" />
           {unread > 0 && (
             <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} className="absolute -end-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-danger px-1 text-[9px] font-bold text-white">
               {unread > 99 ? '99+' : unread}
@@ -99,7 +91,7 @@ export function HomePage() {
 
       <AnimatePresence>
         {user?.email && !user.emailVerified && (
-          <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-3 flex items-center gap-2 rounded-2xl border border-aqua/30 bg-aqua/10 px-3 py-2">
+          <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-3 flex items-center gap-2 rounded-2xl border border-aqua/30 bg-aqua/10 px-3 py-2">
             <ShieldCheck className="h-4 w-4 shrink-0 text-aqua" />
             <p className="flex-1 text-[12px] font-medium text-ink/85">{t('auth.verifyEmailBanner')}</p>
             <button onClick={() => setVerifyOpen(true)} className="text-[12px] font-bold text-aqua">{t('auth.verifyNow')}</button>
@@ -109,73 +101,72 @@ export function HomePage() {
 
       {/* featured banner */}
       {banners.length > 0 && (
-        <section className="mt-4">
+        <section className="mt-3">
           <AnimatePresence mode="wait">
-            <motion.div key={banner} initial={{ opacity: 0, scale: 0.97, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.98, y: -6 }} transition={{ duration: 0.5 }}>
-              <TiltCard className="overflow-hidden rounded-[24px] border border-white/10 shadow-card" maxTilt={6}>
-                <button onClick={() => openBanner(banners[banner])} className="relative block h-[150px] w-full text-start">
-                  {/* Art and its shade mirror in RTL so the decoration never sits under the text. */}
-                  <BannerArt artKey={banners[banner].artKey} className="absolute inset-0 rtl:-scale-x-100" />
-                  <div className="absolute inset-0 bg-gradient-to-r from-midnight/70 via-transparent to-transparent rtl:bg-gradient-to-l rtl:from-midnight/70 rtl:to-transparent" />
-                  <div className="absolute inset-0 flex flex-col justify-center gap-1 px-5">
-                    <h2 className="text-[22px] font-black leading-tight drop-shadow">{banners[banner].title}</h2>
-                    <p className="max-w-[60%] text-[12px] font-medium text-ink/80">{banners[banner].subtitle}</p>
-                    <span className="mt-2 inline-flex w-fit items-center gap-1 rounded-full bg-white px-3 py-1 text-[11px] font-bold text-midnight">
-                      {t('home.bannerCta')} <ChevronRight className="h-3 w-3 rtl:rotate-180" />
-                    </span>
-                  </div>
-                </button>
-              </TiltCard>
+            <motion.div key={banner} initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
+              <button onClick={() => openBanner(banners[banner])} className="relative block h-[108px] w-full overflow-hidden rounded-[20px] border border-white/10 text-start shadow-[0_12px_30px_-18px_rgba(120,74,255,0.7)]">
+                <BannerArt artKey={banners[banner].artKey} className="absolute inset-0 rtl:-scale-x-100" />
+                <span className="absolute inset-0 bg-gradient-to-r from-[#100d24]/90 via-[#17102f]/55 to-transparent rtl:bg-gradient-to-l rtl:from-[#100d24]/90 rtl:via-[#17102f]/55 rtl:to-transparent" />
+                <span className="absolute start-4 top-1/2 flex max-w-[68%] -translate-y-1/2 flex-col items-start">
+                  <span className="text-[16px] font-extrabold leading-tight">{banners[banner].title}</span>
+                  <span className="mt-1 line-clamp-2 text-[10px] leading-tight text-ink/80">{banners[banner].subtitle}</span>
+                  <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[9px] font-bold text-[#1b1430]">
+                    {t('home.bannerCta')} <ChevronRight className="h-3 w-3 rtl:rotate-180" />
+                  </span>
+                </span>
+                <span className="absolute end-4 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-[14px] border border-white/15 bg-[#17102f]/55 text-gold backdrop-blur-sm">
+                  <Award className="h-5 w-5" />
+                </span>
+              </button>
             </motion.div>
           </AnimatePresence>
           <div className="mt-2 flex justify-center gap-1.5">
             {banners.map((b, i) => (
-              <button key={b.id} onClick={() => setBanner(i)} className={cn('h-1.5 rounded-full transition-all', i === banner ? 'w-5 bg-violet' : 'w-1.5 bg-white/25')} />
+              <button key={b.id} onClick={() => setBanner(i)} aria-label={`Show featured item ${i + 1}`} className={cn('h-1.5 rounded-full transition-all', i === banner ? 'w-5 bg-violet' : 'w-1.5 bg-white/25')} />
             ))}
           </div>
         </section>
       )}
 
       {/* live rooms */}
-      <section className="mt-6">
+      <section className="mt-5">
         <div className="mb-3 flex items-center justify-between">
-          <h3 className="flex items-center gap-2 text-[16px] font-extrabold">
-            <Mic2 className="h-4 w-4 text-danger" /> {t('home.liveRooms')}
-            {live.length > 0 && <span className="rounded-full bg-danger/15 px-2 py-0.5 text-[10px] font-bold text-danger">{live.length}</span>}
+          <h3 className="flex items-center gap-2 text-[15px] font-extrabold">
+            <Mic2 className="h-4 w-4 text-aqua" /> {live.length > 0 ? t('home.liveRooms') : t('rooms.title')}
+            {live.length > 0 && <span className="rounded-full bg-aqua/15 px-1.5 py-0.5 text-[10px] font-bold text-aqua">{live.length}</span>}
           </h3>
-          <button onClick={() => navigate('/app/rooms')} className="flex items-center text-[12px] font-semibold text-violet">{t('common.seeAll')} <ChevronRight className="h-3.5 w-3.5 rtl:rotate-180" /></button>
+          <button onClick={() => navigate('/app/rooms')} className="flex items-center text-[11px] font-semibold text-aqua">{t('common.seeAll')} <ChevronRight className="h-3.5 w-3.5 rtl:rotate-180" /></button>
         </div>
         {!rooms ? (
-          <div className="flex gap-3 overflow-x-auto no-scrollbar">
-            {[0, 1].map((i) => <Skeleton key={i} className="h-[210px] w-[240px] shrink-0 rounded-[22px]" />)}
+          <div className="hide-scrollbar-x flex gap-3">
+            {[0, 1].map((i) => <Skeleton key={i} className="h-[160px] w-[200px] shrink-0 rounded-[18px]" />)}
           </div>
         ) : rooms.length === 0 ? (
           <EmptyState icon={<Mic2 className="h-8 w-8 text-violet" />} title={t('home.noRooms')} action={<Button size="sm" onClick={() => navigate('/app/rooms')}>{t('home.startRoom')}</Button>} />
         ) : (
           <div className="hide-scrollbar-x flex gap-3 pe-1">
-            {featured && <RoomCard room={featured} size="featured" />}
-            {rooms.filter((r) => r.id !== featured?.id).map((r, i) => <RoomCard key={r.id} room={r} index={i} />)}
+            {homeRooms.map((room, i) => <RoomCard key={room.id} room={room} size="compact" dense index={i} />)}
           </div>
         )}
       </section>
 
       {/* people */}
       {people && people.length > 0 && (
-        <section className="mt-6">
+        <section className="mt-5">
           <div className="mb-3 flex items-center justify-between">
-            <h3 className="flex items-center gap-2 text-[16px] font-extrabold"><Sparkles className="h-4 w-4 text-gold" /> {t('home.people')}</h3>
+            <h3 className="flex items-center gap-2 text-[15px] font-extrabold"><Sparkles className="h-4 w-4 text-gold" /> {t('home.people')}</h3>
           </div>
           <div className="hide-scrollbar-x flex gap-3">
-            {people.slice(0, 10).map((p, i) => (
-              <motion.div key={p.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }} className="flex w-[104px] shrink-0 flex-col items-center gap-1.5 rounded-[20px] border border-line/60 bg-card/70 p-3">
+            {people.slice(0, 10).map((p) => (
+              <motion.div key={p.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex w-[92px] shrink-0 flex-col items-center gap-1 rounded-[16px] border border-line/60 bg-card/80 p-2">
                 <button onClick={() => navigate(`/app/u/${p.publicId}`)} className="relative">
-                  <Avatar src={p.avatarUrl} name={p.nickname} size={54} online={p.isOnline} vipLevel={p.vipLevel} />
+                  <Avatar src={p.avatarUrl} name={p.nickname} size={38} online={p.isOnline} vipLevel={p.vipLevel} />
                 </button>
-                <button onClick={() => navigate(`/app/u/${p.publicId}`)} className="w-full truncate text-center text-[13px] font-bold">{p.nickname}</button>
-                <span className="text-[10px] text-muted">Lv.{p.level}</span>
+                <button onClick={() => navigate(`/app/u/${p.publicId}`)} className="w-full truncate text-center text-[11px] font-bold">{p.nickname}</button>
+                <span className="text-[9px] text-muted">Lv.{p.level}</span>
                 <button
                   onClick={() => void actions.follow(p.id, true)}
-                  className="mt-0.5 h-7 w-full rounded-full bg-brand/20 text-[11px] font-bold text-violet active:scale-95"
+                  className="h-5 w-full rounded-full bg-violet text-[10px] font-bold text-white active:scale-95"
                 >
                   {t('home.follow')}
                 </button>
@@ -186,33 +177,33 @@ export function HomePage() {
       )}
 
       {/* games */}
-      <section className="mt-6">
+      <section className="mt-5">
         <div className="mb-3 flex items-center justify-between">
-          <h3 className="flex items-center gap-2 text-[16px] font-extrabold"><Gamepad2 className="h-4 w-4 text-aqua" /> {t('home.games')}</h3>
-          <button onClick={() => navigate('/app/games')} className="flex items-center text-[12px] font-semibold text-violet">{t('common.seeAll')} <ChevronRight className="h-3.5 w-3.5 rtl:rotate-180" /></button>
+          <h3 className="flex items-center gap-2 text-[15px] font-extrabold"><Gamepad2 className="h-4 w-4 text-aqua" /> {t('home.games')}</h3>
+          <button onClick={() => navigate('/app/games')} className="flex items-center text-[11px] font-semibold text-aqua">{t('common.seeAll')} <ChevronRight className="h-3.5 w-3.5 rtl:rotate-180" /></button>
         </div>
-        <div className="hide-scrollbar-x flex gap-3">
-          {games.slice(0, 4).map((g, i) => (
-            <motion.button key={g.key} whileTap={{ scale: 0.96 }} onClick={() => navigate(`/app/games/${g.key}`)} className="flex w-[150px] shrink-0 flex-col items-start gap-2 rounded-[20px] border border-line/60 bg-card/80 p-3 text-start" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
-              <GameArt icon={g.icon} color={g.color} size={64} />
-              <div>
-                <p className="text-[14px] font-extrabold leading-tight">{g.name}</p>
-                <p className="text-[11px] text-muted">{g.description}</p>
-              </div>
-              <span className="flex items-center gap-1 text-[11px] font-bold text-aqua"><Swords className="h-3 w-3" />{t('home.playNow')}</span>
+        <div className="grid grid-cols-2 gap-3">
+          {games.slice(0, 2).map((g) => (
+            <motion.button key={g.key} whileTap={{ scale: 0.97 }} onClick={() => navigate(`/app/games/${g.key}`)} className="flex min-h-[88px] min-w-0 flex-col items-start gap-1 rounded-[16px] border border-line/60 bg-card/80 p-2 text-start">
+              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border" style={{ borderColor: `${g.color}70`, backgroundColor: `${g.color}18`, color: g.color }}>
+                <Gamepad2 className="h-4 w-4" />
+              </span>
+              <span className="block w-full truncate text-[10px] font-extrabold">{g.name}</span>
+              <span className="line-clamp-1 block w-full text-[9px] text-muted">{g.description}</span>
+              <span className="mt-auto flex items-center gap-1 text-[9px] font-bold text-aqua"><Swords className="h-3 w-3" />{t('home.playNow')}</span>
             </motion.button>
           ))}
         </div>
       </section>
 
       {/* daily activities */}
-      <section className="mt-6" data-guide="home-rewards">
-        <h3 className="mb-3 flex items-center gap-2 text-[16px] font-extrabold"><Zap className="h-4 w-4 text-gold" /> {t('home.activities')}</h3>
+      <section className="mt-5" data-guide="home-rewards">
+        <h3 className="mb-3 flex items-center gap-2 text-[15px] font-extrabold"><Zap className="h-4 w-4 text-gold" /> {t('home.activities')}</h3>
         <div className="grid grid-cols-2 gap-3">
-          <ActivityTile icon={<Gift className="h-5 w-5" />} label={t('home.rewards')} accent="#F5C45E" badge={daily && !daily.claimedToday} onClick={() => setDailyOpen(true)} delay={0} />
-          <ActivityTile icon={<Dice5 className="h-5 w-5" />} label={t('home.spin')} accent="#27D8E8" onClick={() => navigate('/app/rewards')} delay={0.05} />
-          <ActivityTile icon={<Trophy className="h-5 w-5" />} label={t('home.leaderboard')} accent="#B66AFF" onClick={() => navigate('/app/leaderboards')} delay={0.1} />
-          <ActivityTile icon={<Sparkles className="h-5 w-5" />} label={t('home.events')} accent="#F06472" onClick={() => navigate('/app/vip')} delay={0.15} />
+          <ActivityTile icon={<Gift className="h-4 w-4" />} label={t('home.rewards')} accent="#F5C45E" badge={daily && !daily.claimedToday} onClick={() => setDailyOpen(true)} />
+          <ActivityTile icon={<Dice5 className="h-4 w-4" />} label={t('home.spin')} accent="#27D8E8" onClick={() => navigate('/app/rewards')} />
+          <ActivityTile icon={<Trophy className="h-4 w-4" />} label={t('home.leaderboard')} accent="#B66AFF" onClick={() => navigate('/app/leaderboards')} />
+          <ActivityTile icon={<Sparkles className="h-4 w-4" />} label={t('home.events')} accent="#5269D9" onClick={() => navigate('/app/vip')} />
         </div>
       </section>
 
@@ -227,24 +218,21 @@ export function HomePage() {
   );
 }
 
-function ActivityTile({ icon, label, accent, badge, onClick, delay }: { icon: React.ReactNode; label: string; accent: string; badge?: boolean; onClick: () => void; delay: number }) {
+function ActivityTile({ icon, label, accent, badge, onClick }: { icon: React.ReactNode; label: string; accent: string; badge?: boolean; onClick: () => void }) {
   return (
     <motion.button
-      initial={{ opacity: 0, y: 12 }}
+      initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ delay }}
-      whileTap={{ scale: 0.96 }}
+      whileTap={{ scale: 0.98 }}
       onClick={onClick}
-      className="relative flex items-center gap-3 rounded-[20px] border border-line/60 bg-card/80 p-3.5 text-start"
+      className="relative flex min-h-11 min-w-0 items-center gap-2 rounded-[15px] border border-line/60 bg-card/80 px-3 py-1.5 text-start"
     >
-      <span className="grid h-11 w-11 place-items-center rounded-2xl text-[#0b0816]" style={{ background: `linear-gradient(135deg, ${accent}, ${accent}bb)`, boxShadow: `0 8px 20px -8px ${accent}` }}>
+      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full" style={{ backgroundColor: accent, color: '#15132a' }}>
         {icon}
       </span>
-      <span className="text-[14px] font-bold">{label}</span>
-      <ChevronRight className="ms-auto h-4 w-4 text-muted rtl:rotate-180" />
-      <AnimatePresence>
-        {badge && <motion.span initial={{ scale: 0 }} animate={{ scale: [0, 1.3, 1] }} className="absolute end-3 top-3 h-2.5 w-2.5 rounded-full bg-gold shadow-[0_0_10px_#F5C45E]" />}
-      </AnimatePresence>
+      <span className="min-w-0 flex-1 truncate text-[11px] font-bold">{label}</span>
+      <ChevronRight className="ms-auto h-3.5 w-3.5 shrink-0 text-muted rtl:rotate-180" />
+      {badge && <span className="absolute end-2 top-2 h-2 w-2 rounded-full bg-gold shadow-[0_0_8px_#F5C45E]" />}
     </motion.button>
   );
 }

@@ -1,6 +1,7 @@
 import { motion } from 'motion/react';
 import { useTilt } from '@/hooks/useMotion';
 import { useReducedMotion } from '@/stores/app';
+import { isNativeApp } from '@/lib/native';
 import { cn, hexToRgba } from '@/lib/utils';
 
 /* ------------------------------------------------------------------ */
@@ -187,10 +188,11 @@ export function CoverArt({ backgroundKey, color, className }: { backgroundKey: s
 export function TiltCard({ children, className, glare = true, maxTilt = 8 }: { children: React.ReactNode; className?: string; glare?: boolean; maxTilt?: number }) {
   const tilt = useTilt(maxTilt);
   const reduce = useReducedMotion();
+  const interactive = !reduce && !isNativeApp();
   return (
-    <motion.div ref={tilt.ref} {...(reduce ? {} : tilt.handlers)} style={{ rotateX: reduce ? 0 : tilt.rotateX, rotateY: reduce ? 0 : tilt.rotateY, transformPerspective: 900, transformStyle: 'preserve-3d' }} className={cn('relative', className)}>
+    <motion.div ref={tilt.ref} {...(interactive ? tilt.handlers : {})} style={{ rotateX: interactive ? tilt.rotateX : 0, rotateY: interactive ? tilt.rotateY : 0, transformPerspective: 900, transformStyle: 'preserve-3d' }} className={cn('relative', className)}>
       {children}
-      {glare && !reduce && (
+      {glare && interactive && (
         <motion.div className="pointer-events-none absolute inset-0 rounded-[inherit]" style={{ ...tilt.glareStyle, background: 'radial-gradient(circle at 50% 50%, rgba(255,255,255,0.18), transparent 45%)', transform: 'translate(-50%, -50%)', width: '100%', height: '100%' }} />
       )}
     </motion.div>

@@ -81,7 +81,9 @@ switch (command) {
     break;
   case 'run':
     sync();
-    run('Installing and launching on a device or emulator', node, [bin('@capacitor/cli/bin/capacitor'), 'run', 'android']);
+    run('Installing and launching on a device or emulator', node, [bin('@capacitor/cli/bin/capacitor'), 'run', 'android'], {
+      env: { JAVA_HOME: javaHome() },
+    });
     break;
   case 'live': {
     // Live mode: the phone loads the app from the dev server, so edits appear without a new APK.
@@ -98,7 +100,9 @@ switch (command) {
     console.log('Start the dev server with "pnpm dev:web:lan" and keep the phone on the same Wi-Fi.');
     console.log('The microphone does not work in live mode (plain http); build an APK with "pnpm android:apk" to test voice.');
     run('Syncing the Android project in live mode', node, [bin('@capacitor/cli/bin/capacitor'), 'sync', 'android'], { env: { VP_LIVE_URL: url } });
-    run('Installing and launching on a device or emulator', node, [bin('@capacitor/cli/bin/capacitor'), 'run', 'android'], { env: { VP_LIVE_URL: url } });
+    run('Installing and launching on a device or emulator', node, [bin('@capacitor/cli/bin/capacitor'), 'run', 'android'], {
+      env: { JAVA_HOME: javaHome(), VP_LIVE_URL: url },
+    });
     break;
   }
   case 'open':

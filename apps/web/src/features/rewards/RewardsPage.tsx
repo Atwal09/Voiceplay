@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Gift, Lock, Check, Mic2, MessageCircle, Gamepad2, Users, Sparkles, Trophy } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { PageHeader, Segmented, ProgressBar, LevelRing, Skeleton, ErrorState, EmptyState } from '@/components/ui/Primitives';
+import { PageHeader, ProgressBar, LevelRing, Skeleton, ErrorState, EmptyState } from '@/components/ui/Primitives';
 import { RewardIcon } from '@/features/rewards/DailyRewardSheet';
 import { useAuthStore } from '@/stores/auth';
 import { useAppStore } from '@/stores/app';
@@ -61,14 +61,15 @@ export default function RewardsPage() {
   const { t } = useTranslation();
   const me = useAuthStore((s) => s.user);
   const [tab, setTab] = useState<Tab>('daily');
+  const scrollRef = useRef<HTMLDivElement>(null);
   const xp = me?.xpProgress;
 
   return (
-    <div className="absolute inset-0 overflow-y-auto no-scrollbar">
+    <div ref={scrollRef} className="absolute inset-0 overflow-y-auto no-scrollbar">
       <PageHeader title={t('rewards.title')} />
-      <div className="mx-auto w-full max-w-[480px] px-4 pb-10">
+      <div className="mx-auto w-full max-w-[480px] px-4 pb-10 pt-3">
         {/* level */}
-        <div className="flex items-center gap-3 rounded-3xl border border-line/60 bg-card/70 p-3">
+        <div className="flex items-center gap-3 rounded-3xl border border-line/60 bg-card/70 p-4">
           <LevelRing level={xp?.level ?? me?.level ?? 1} progress={xp?.progress ?? 0} size={62} />
           <div className="min-w-0 flex-1">
             <p className="text-[15px] font-black text-gradient-brand">{t('rewards.level', { n: xp?.level ?? me?.level ?? 1 })}</p>
@@ -81,22 +82,41 @@ export default function RewardsPage() {
           </div>
         </div>
 
-        <div className="sticky top-[calc(env(safe-area-inset-top)+60px)] z-20 -mx-4 bg-midnight/85 px-4 py-3 backdrop-blur-md">
-          <Segmented<Tab>
-            size="sm"
-            value={tab}
-            onChange={setTab}
-            items={[
-              { value: 'daily', label: t('rewards.daily'), icon: <Gift className="h-3.5 w-3.5" /> },
-              { value: 'spin', label: t('rewards.spin'), icon: <Sparkles className="h-3.5 w-3.5" /> },
-              { value: 'missions', label: t('rewards.missions'), icon: <Check className="h-3.5 w-3.5" /> },
-              { value: 'achievements', label: t('rewards.achievements'), icon: <Trophy className="h-3.5 w-3.5" /> },
-            ]}
-          />
+        <div className="sticky top-[calc(env(safe-area-inset-top)+60px)] z-20 -mx-4 bg-midnight px-4 py-3">
+          <div className="grid grid-cols-2 gap-2 rounded-2xl border border-line bg-night/80 p-2">
+            {([
+              { value: 'daily', label: t('rewards.daily'), icon: <Gift className="h-4 w-4 shrink-0" /> },
+              { value: 'spin', label: t('rewards.spin'), icon: <Sparkles className="h-4 w-4 shrink-0" /> },
+              { value: 'missions', label: t('rewards.missions'), icon: <Check className="h-4 w-4 shrink-0" /> },
+              { value: 'achievements', label: t('rewards.achievements'), icon: <Trophy className="h-4 w-4 shrink-0" /> },
+            ] as const).map((item) => {
+              const active = tab === item.value;
+              return (
+                <motion.button
+                  key={item.value}
+                  type="button"
+                  whileTap={{ scale: 0.97 }}
+                  aria-pressed={active}
+                  onClick={() => {
+                    sfx.toggle();
+                    setTab(item.value);
+                    scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className={cn(
+                    'flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-xl px-3 py-2 text-center text-[12px] font-semibold leading-tight transition-colors',
+                    active ? 'bg-gradient-to-r from-brand to-violet text-white shadow-glow-brand' : 'text-muted hover:bg-white/5 hover:text-ink',
+                  )}
+                >
+                  {item.icon}
+                  <span className="min-w-0">{item.label}</span>
+                </motion.button>
+              );
+            })}
+          </div>
         </div>
 
         <AnimatePresence mode="wait">
-          <motion.div key={tab} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2 }} className="pt-3">
+          <motion.div key={tab} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2 }} className="pt-4">
             {tab === 'daily' && <DailyTab />}
             {tab === 'spin' && <SpinTab />}
             {tab === 'missions' && <MissionsTab />}
@@ -442,30 +462,30 @@ function MissionsTab() {
 
   return (
     <div>
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-3">
         {data.map((m, i) => {
           const Icon = MISSION_ICONS[m.icon] ?? Sparkles;
           return (
-            <motion.div key={m.key} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.05 }} className={cn('flex items-center gap-3 rounded-2xl border p-3', m.claimed ? 'border-success/30 bg-success/5' : 'border-line/60 bg-card/70')}>
+            <motion.div key={m.key} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.05 }} className={cn('flex items-start gap-3 rounded-2xl border p-4', m.claimed ? 'border-success/30 bg-success/5' : 'border-line/60 bg-card/70')}>
               <span className={cn('grid h-11 w-11 shrink-0 place-items-center rounded-xl', m.complete ? 'bg-gradient-to-br from-brand to-violet text-white' : 'bg-white/6 text-violet')}>
                 <Icon className="h-5 w-5" />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-[14px] font-bold">{t(`extra.missions.${m.key}.name`, { defaultValue: m.key })}</p>
-                <p className="truncate text-[11px] text-muted">{t(`extra.missions.${m.key}.desc`, { defaultValue: '' })}</p>
-                <div className="mt-1.5 flex items-center gap-2">
+                <p className="text-[14px] font-bold leading-snug">{t(`extra.missions.${m.key}.name`, { defaultValue: m.key })}</p>
+                <p className="mt-1 line-clamp-2 text-[12px] leading-relaxed text-muted">{t(`extra.missions.${m.key}.desc`, { defaultValue: '' })}</p>
+                <div className="mt-2 flex items-center gap-2">
                   <ProgressBar value={m.progress / Math.max(1, m.target)} height={6} color={m.complete ? '#39C98A' : '#923BFF'} />
                   <span className="shrink-0 text-[11px] font-bold tabular text-muted">{t('rewards.progress', { n: m.progress, total: m.target })}</span>
                 </div>
-              </div>
-              <div className="shrink-0">
-                {m.claimed ? (
-                  <span className="flex items-center gap-1 text-[12px] font-bold text-success"><Check className="h-3.5 w-3.5" />{t('common.claimed')}</span>
-                ) : m.complete ? (
-                  <Button size="sm" variant="gold" loading={claiming === m.key} onClick={() => void claim(m.key)} silent>{t('extra.claimMission')}</Button>
-                ) : (
-                  <RewardsRow rewards={m.rewards} size={13} />
-                )}
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  {m.claimed ? (
+                    <span className="flex items-center gap-1 text-[12px] font-bold text-success"><Check className="h-3.5 w-3.5" />{t('common.claimed')}</span>
+                  ) : m.complete ? (
+                    <Button size="sm" variant="gold" loading={claiming === m.key} onClick={() => void claim(m.key)} silent>{t('extra.claimMission')}</Button>
+                  ) : (
+                    <RewardsRow rewards={m.rewards} size={13} />
+                  )}
+                </div>
               </div>
             </motion.div>
           );
@@ -488,16 +508,16 @@ function AchievementsTab() {
 
   return (
     <div>
-      <p className="mb-2 text-[12px] font-semibold text-muted">{t('rewards.unlocked', { n: unlocked, total: data.length })}</p>
-      <div className="grid grid-cols-2 gap-2">
+      <p className="mb-3 text-[12px] font-semibold text-muted">{t('rewards.unlocked', { n: unlocked, total: data.length })}</p>
+      <div className="grid grid-cols-2 gap-3">
         {data.map((a, i) => {
           const done = !!a.unlocked_at;
           return (
-            <motion.div key={a.id} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.03 }} className={cn('relative flex flex-col items-center gap-1 rounded-2xl border p-3 text-center', done ? 'border-gold/40 bg-gradient-to-b from-gold/15 to-transparent' : 'border-line/60 bg-night/50 opacity-70')}>
+            <motion.div key={a.id} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.03 }} className={cn('relative flex flex-col items-center gap-2 rounded-2xl border p-4 text-center', done ? 'border-gold/40 bg-gradient-to-b from-gold/15 to-transparent' : 'border-line/60 bg-night/50 opacity-70')}>
               <span className={cn('grid h-12 w-12 place-items-center rounded-2xl text-[26px]', done ? 'bg-gold/15' : 'grayscale')}>{a.icon ?? '🏆'}</span>
-              <p className="text-[13px] font-bold leading-tight">{a.name}</p>
-              <p className="line-clamp-2 text-[10px] leading-snug text-muted">{a.description}</p>
-              <div className="mt-0.5 scale-90"><RewardsRow rewards={{ xp: a.xp_reward, coins: a.coins_reward, gems: a.gems_reward }} size={11} /></div>
+              <p className="text-[13px] font-bold leading-snug">{a.name}</p>
+              <p className="line-clamp-2 text-[11px] leading-relaxed text-muted">{a.description}</p>
+              <RewardsRow rewards={{ xp: a.xp_reward, coins: a.coins_reward, gems: a.gems_reward }} size={11} />
               {!done && <Lock className="absolute end-2 top-2 h-3.5 w-3.5 text-muted" />}
             </motion.div>
           );

@@ -6,7 +6,7 @@ import { ApiError, asyncHandler } from '../lib/http.js';
 import { requireAuth } from '../lib/auth.js';
 import { parseAsync, uuidSchema, validate } from '../lib/validate.js';
 import { PUBLIC_USER_SELECT, notify, toPublicUser, type UserRow } from '../lib/users.js';
-import { emitToUser, newId, isOnline } from '../lib/events.js';
+import { bus, emitToUser, newId, isOnline } from '../lib/events.js';
 import { getSetting } from '../lib/settings.js';
 import { unlockAchievement } from '../lib/xp.js';
 import { getLive, loadLive, occupancy } from '../realtime/rooms-live.js';
@@ -280,6 +280,7 @@ router.delete('/:id', asyncHandler(async (req, res) => {
   if (!room) throw ApiError.notFound('Room not found', 'room_not_found');
   if (room.owner_id !== req.user!.id && !['admin', 'superadmin'].includes(req.user!.role)) throw ApiError.forbidden('Only the room owner can close the room');
   await one("update rooms set status = 'closed', is_live = false where id = $1", [String(req.params.id)]);
+  bus.emit('rooms-changed');
   res.json({ ok: true });
 }));
 

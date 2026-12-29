@@ -143,9 +143,9 @@ export default function WalletPage() {
     <div className="absolute inset-0 overflow-y-auto no-scrollbar">
       <PageHeader title={t('wallet.title')} rightSlot={<CurrencyRefreshButton onClick={() => void qc.invalidateQueries({ queryKey: ['wallet'] })} />} />
 
-      <div className="mx-auto w-full max-w-[480px] px-4 pb-10">
+      <div className="mx-auto w-full max-w-[480px] px-4 pb-10 pt-3">
         {/* balance card */}
-        <TiltCard className="overflow-hidden rounded-[28px] border border-white/10 bg-gradient-to-br from-[#3a2a6e] via-[#241a45] to-[#151027] p-5 shadow-card" maxTilt={5}>
+        <TiltCard className="overflow-hidden rounded-[28px] border border-white/10 bg-gradient-to-br from-[#3a2a6e] via-[#241a45] to-[#151027] p-4 sm:p-5 shadow-card" maxTilt={5}>
           <div className="pointer-events-none absolute -top-16 end-[-40px] h-44 w-44 rounded-full bg-gold/20 blur-3xl" />
           <div className="relative">
             <p className="text-[12px] font-semibold uppercase tracking-wider text-muted">{t('wallet.balance')}</p>
@@ -153,15 +153,15 @@ export default function WalletPage() {
               <BalanceTile kind="coins" value={coins} label={t('common.coins')} />
               <BalanceTile kind="gems" value={gems} label={t('common.gems')} />
             </div>
-            <div className="mt-4 flex gap-2">
-              <Button variant="gold" full onClick={() => { setSelected(packages.find((p) => p.isPromo)?.id ?? packages[0]?.id ?? null); setRechargeOpen(true); }} icon={<Plus className="h-4 w-4" />}>
+            <div className="mt-4 grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
+              <Button variant="gold" full className="min-w-0" onClick={() => { setSelected(packages.find((p) => p.isPromo)?.id ?? packages[0]?.id ?? null); setRechargeOpen(true); }} icon={<Plus className="h-4 w-4" />}>
                 {t('wallet.recharge')}
               </Button>
-              <Button variant="aqua" full onClick={() => setWithdrawOpen(true)} icon={<ArrowUpFromLine className="h-4 w-4" />}>
+              <Button variant="aqua" full className="min-w-0" onClick={() => setWithdrawOpen(true)} icon={<ArrowUpFromLine className="h-4 w-4" />}>
                 {t('wallet.withdraw')}
               </Button>
             </div>
-            <div className="mt-3 flex flex-col gap-1 text-[11px] text-muted">
+            <div className="mt-4 flex flex-col gap-1.5 text-[11px] leading-relaxed text-muted">
               <p>{t('wallet.coinsHint')}</p>
               <p>{t('wallet.gemsHint')}</p>
             </div>
@@ -169,7 +169,7 @@ export default function WalletPage() {
         </TiltCard>
 
         {/* tabs */}
-        <div className="sticky top-[calc(env(safe-area-inset-top)+60px)] z-20 -mx-4 bg-midnight/85 px-4 py-3 backdrop-blur-md">
+        <div className="sticky top-[calc(env(safe-area-inset-top)+60px)] z-20 -mx-4 bg-midnight px-4 py-3">
           <Segmented
             value={tab}
             onChange={setTab}
@@ -197,7 +197,7 @@ export default function WalletPage() {
 
         {tab === 'history' &&
           (txs.isLoading ? (
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-3">
               {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-[68px]" />)}
             </div>
           ) : txs.isError ? (
@@ -206,15 +206,15 @@ export default function WalletPage() {
             <EmptyState icon={<WalletIcon className="h-8 w-8 text-violet" />} title={t('wallet.empty')} action={<Button size="sm" variant="soft" onClick={() => setRechargeOpen(true)}>{t('wallet.recharge')}</Button>} />
           ) : (
             groups.map(([day, list]) => (
-              <section key={day} className="mb-4">
-                <h3 className="mb-1.5 px-1 text-[12px] font-bold uppercase tracking-wide text-muted">{day === today ? t('common.today') : new Date(list[0].created_at).toLocaleDateString(i18n.language === 'ar' ? 'ar-EG' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</h3>
-                <div className="flex flex-col gap-1.5">
+              <section key={day} className="mb-5">
+                <h3 className="mb-2 px-1 text-[12px] font-bold uppercase tracking-wide text-muted">{day === today ? t('common.today') : new Date(list[0].created_at).toLocaleDateString(i18n.language === 'ar' ? 'ar-EG' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</h3>
+                <div className="flex flex-col gap-2">
                   {list.map((tx, i) => {
                     const meta = TX_META[tx.type] ?? { icon: Sparkles, color: '#A9A2B8' };
                     const Icon = meta.icon;
                     const positive = tx.amount > 0;
                     return (
-                      <motion.div key={tx.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.02 }} className="flex items-center gap-3 rounded-2xl border border-line/60 bg-card/70 px-3 py-2.5">
+                      <motion.div key={tx.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.02 }} className="flex items-center gap-3 rounded-2xl border border-line/60 bg-card/70 px-3 py-3">
                         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl" style={{ background: `${meta.color}22`, color: meta.color }}>
                           <Icon className="h-5 w-5" />
                         </span>
@@ -239,15 +239,15 @@ export default function WalletPage() {
 
         {tab === 'purchases' &&
           (purchases.isLoading ? (
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-3">
               {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-[64px]" />)}
             </div>
           ) : (purchases.data ?? []).length === 0 ? (
             <EmptyState icon={<ShoppingCart className="h-8 w-8 text-violet" />} title={t('wallet.empty')} hint={t('wallet.purchaseNote')} />
           ) : (
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-2">
               {purchases.data!.map((p) => (
-                <div key={p.id} className="flex items-center gap-3 rounded-2xl border border-line/60 bg-card/70 px-3 py-2.5">
+                <div key={p.id} className="flex items-center gap-3 rounded-2xl border border-line/60 bg-card/70 px-3 py-3">
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gold/15 text-gold">{p.kind === 'vip' ? <Crown className="h-5 w-5" /> : <CoinIcon size={20} />}</span>
                   <div className="min-w-0 flex-1">
                     <p className="text-[14px] font-bold">{p.kind === 'vip' ? t('profile.vip') : t('wallet.recharge')}</p>

@@ -51,6 +51,7 @@ export function createRealtime(httpServer: HttpServer) {
     pingTimeout: 20000,
     pingInterval: 25000,
   });
+  const roomClosingTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
   io.use(async (socket, next) => {
     try {
@@ -266,6 +267,46 @@ export function createRealtime(httpServer: HttpServer) {
         if (info.socketIds.size === 0) await removeUserFromRoom(roomId, state, userId, 'left');
       }
       ack?.({ ok: true });
+    });
+
+    socket.on('room:close', async (payload: { roomId: string }, ack?: (r: unknown) => void) => {
+      const { roomId } = payload ?? {};
+      if (!roomId || !socket.data.rooms.has(roomId)) return ack?.({ ok: false, error: 'not_in_room' });
+      const state = getLive(roomId);
+      if (!state || !state.listeners.has(userId) || state.ownerId !== userId) return ack?.({ ok: false, error: 'not_allowed' });
+      if (roomClosingTimers.has(roomId)) return ack?.({ ok: false, error: 'room_closed' });
+
+      try {
+        const closedRoom = await one<{ id: string }>(
+          `update rooms set status = 'closed', is_live = false, updated_at = now()
+           where id = $1 and status = 'active' returning id`,
+          [roomId],
+        );
+        if (!closedRoom) return ack?.({ ok: false, error: 'room_closed' });
+
+        const endsAt = Date.now() + 5000;
+        bus.emit('rooms-changed');
+        io.to(`room:${roomId}`).emit('room:closing', { roomId, endsAt });
+        ack?.({ ok: true, endsAt });
+
+        const timer = setTimeout(async () => {
+          roomClosingTimers.delete(roomId);
+          io.to(`room:${roomId}`).emit('room:closed', { roomId });
+          const current = getLive(roomId);
+          if (!current) return;
+          for (const memberId of [...current.listeners.keys()]) {
+            try {
+              await removeUserFromRoom(roomId, current, memberId, 'left');
+            } catch (error) {
+              console.error('[rooms] close cleanup failed', error);
+            }
+          }
+        }, 5000);
+        roomClosingTimers.set(roomId, timer);
+      } catch (error) {
+        console.error('[rooms] close request failed', error);
+        ack?.({ ok: false, error: 'server' });
+      }
     });
 
     const requireRoom = (roomId: string): RoomLive => {
@@ -516,6 +557,7 @@ export function createRealtime(httpServer: HttpServer) {
   /* ------------------------- domain events ------------------------- */
   bus.on('to-user', (userId: string, evt: { event: string; data: unknown }) => io.to(`user:${userId}`).emit(evt.event, evt.data));
   bus.on('room-broadcast', (roomId: string, event: string, data: unknown) => io.to(`room:${roomId}`).emit(event, data));
+  bus.on('rooms-changed', () => io.emit('rooms:changed'));
 
   const games = attachGames(io, async (id) => {
     const row = await profile(id);

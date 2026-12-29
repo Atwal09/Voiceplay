@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/Button';
 import { PageHeader, LevelRing, ProgressBar, Chip, EmptyState, Skeleton } from '@/components/ui/Primitives';
 import { Sheet, Dialog } from '@/components/ui/Overlays';
 import { CoverArt, TiltCard } from '@/components/art/Artwork';
+import { RoomCoverArtwork, roomCoverPresetKey } from '@/components/rooms/RoomVisuals';
 import { CharacterPortrait } from '@/components/three/character/AnimatedCharacter';
 import { useAuthStore } from '@/stores/auth';
 import { useAppStore } from '@/stores/app';
@@ -165,7 +166,7 @@ export function RoomsList({ rooms, emptyAction }: { rooms: Room[] | undefined; e
           {rooms.map((r) => (
             <button key={r.id} onClick={() => navigate(`/app/room/${r.id}`)} className="flex items-center gap-3 rounded-2xl border border-line/60 bg-card/70 p-2.5 text-start">
               <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl">
-                {imageUrl(r.coverUrl) ? <img src={imageUrl(r.coverUrl)!} alt="" className="h-full w-full object-cover" /> : <CoverArt backgroundKey={r.backgroundKey} className="h-full w-full" />}
+                {imageUrl(r.coverUrl) ? <img src={imageUrl(r.coverUrl)!} alt="" className="h-full w-full object-cover" /> : roomCoverPresetKey(r.coverUrl) ? <RoomCoverArtwork presetKey={roomCoverPresetKey(r.coverUrl)!} /> : <CoverArt backgroundKey={r.backgroundKey} className="h-full w-full" />}
               </div>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[14px] font-bold">{r.name}</p>

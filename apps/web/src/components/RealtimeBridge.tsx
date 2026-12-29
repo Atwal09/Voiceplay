@@ -9,7 +9,7 @@ import { useAuthStore } from '@/stores/auth';
 import { useFeedbackStore } from '@/stores/feedback';
 import { useGiftStore } from '@/stores/gifts';
 import { queryClient } from '@/main';
-import type { DirectMessage, SentGift, Gift } from '@/lib/types';
+import type { DirectMessage, SentGift, Gift, Room } from '@/lib/types';
 import { sfx } from '@/lib/audio';
 
 /**
@@ -122,6 +122,16 @@ export function RealtimeBridge() {
       sfx.join();
       app().toast({ kind: 'info', title: p.roomName, message: t('room.backToRoom'), duration: 6000 });
     });
+
+    const refreshRooms = () => {
+      void queryClient.invalidateQueries({ queryKey: ['rooms'] });
+    };
+    on('room:closing', (p: { roomId: string }) => {
+      queryClient.setQueriesData<Room[]>({ queryKey: ['rooms'] }, (rooms) => rooms?.filter((room) => room.id !== p.roomId));
+      refreshRooms();
+    });
+    on('room:closed', refreshRooms);
+    on('rooms:changed', refreshRooms);
 
     on('presence', (p: { userId: string; online: boolean }) => {
       void p;

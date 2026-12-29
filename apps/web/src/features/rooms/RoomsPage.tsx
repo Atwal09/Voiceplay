@@ -81,8 +81,8 @@ export function RoomsPage() {
             {featured.length > 0 && (
               <div className="grid grid-cols-2 gap-3">
                 {featured.map((r, i) => (
-                  <motion.div key={r.id} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
-                    <RoomCard room={r} />
+                  <motion.div key={r.id} className="min-w-0" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
+                    <RoomCard room={r} fillWidth />
                   </motion.div>
                 ))}
               </div>

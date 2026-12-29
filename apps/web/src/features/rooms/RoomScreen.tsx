@@ -12,6 +12,7 @@ import { Sheet, Dialog } from '@/components/ui/Overlays';
 import { Input, Field } from '@/components/ui/Input';
 import { Chip, CenterSpinner, EmptyState, Segmented, Skeleton } from '@/components/ui/Primitives';
 import { CoverArt } from '@/components/art/Artwork';
+import { RoomCoverArtwork, roomCoverPresetKey } from '@/components/rooms/RoomVisuals';
 import { GiftSheet } from '@/components/gifts/GiftSheet';
 import { CreateRoomSheet } from './CreateRoomSheet';
 import { PageHeader } from '@/components/ui/Primitives';
@@ -20,6 +21,7 @@ import { useAuthStore } from '@/stores/auth';
 import { useAppStore } from '@/stores/app';
 import { useConfig } from '@/hooks/useMe';
 import { get, post, webUrl } from '@/lib/api';
+import { emitAck, useSocketEvent } from '@/lib/socket';
 import { useKeepAwake } from '@/lib/native';
 import { imageUrl } from '@/lib/avatar';
 import { cn } from '@/lib/utils';
@@ -40,12 +42,14 @@ const BG: Record<string, { base: string; a: string; b: string }> = {
 function RoomBackground({ backgroundKey, coverUrl }: { backgroundKey: string | null; coverUrl: string | null }) {
   const bg = BG[backgroundKey ?? 'nebula'] ?? BG.nebula;
   const cover = imageUrl(coverUrl);
+  const coverPreset = roomCoverPresetKey(coverUrl);
   return (
     // -z-10 keeps the backdrop behind non-positioned content once entrance animations settle.
     <div className="absolute inset-0 -z-10 overflow-hidden" style={{ background: bg.base }}>
       <div className="absolute inset-0" style={{ background: `radial-gradient(60% 40% at 20% 10%, ${bg.a}55, transparent 60%), radial-gradient(50% 40% at 85% 30%, ${bg.b}55, transparent 60%)` }} />
       <div className="aurora-layer opacity-40" />
       {cover && <img src={cover} alt="" className="absolute inset-x-0 top-0 h-[38%] w-full object-cover opacity-40" style={{ maskImage: 'linear-gradient(to bottom, #000, transparent)', WebkitMaskImage: 'linear-gradient(to bottom, #000, transparent)' }} />}
+      {!cover && coverPreset && <RoomCoverArtwork presetKey={coverPreset} className="absolute inset-x-0 top-0 h-[38%] w-full opacity-40" />}
       <div className="absolute inset-0 bg-gradient-to-b from-midnight/50 via-midnight/70 to-midnight/95" />
       <div className="absolute inset-0 bg-grid opacity-50 [mask-image:linear-gradient(to_bottom,#000,transparent_70%)]" />
     </div>
@@ -170,9 +174,28 @@ export function RoomScreen() {
   const [sheet, setSheet] = useState<'members' | 'requests' | 'more' | 'gift' | 'edit' | null>(null);
   const [seatTarget, setSeatTarget] = useState<SeatT | null>(null);
   const [leaveOpen, setLeaveOpen] = useState(false);
+  const [closeOpen, setCloseOpen] = useState(false);
+  const [closeSubmitting, setCloseSubmitting] = useState(false);
+  const [closingAt, setClosingAt] = useState<number | null>(null);
+  const [now, setNow] = useState(Date.now());
   const [invite, setInvite] = useState<PublicUser | null>(null);
   const [giftTarget, setGiftTarget] = useState<{ userId: string; nickname: string | null; avatarUrl: string | null } | null>(null);
   const chatRef = useRef<HTMLDivElement>(null);
+  const autoJoinAttempted = useRef<string | null>(null);
+
+  useSocketEvent<{ roomId: string; endsAt: number }>('room:closing', (event) => {
+    if (event.roomId === id) setClosingAt(event.endsAt);
+  });
+  useSocketEvent<{ roomId: string }>('room:closed', (event) => {
+    if (event.roomId !== id || room.roomId !== id) return;
+    void room.leave().then(() => navigate('/app/rooms', { replace: true }));
+  });
+
+  useEffect(() => {
+    if (closingAt === null) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 250);
+    return () => window.clearInterval(timer);
+  }, [closingAt]);
 
   const { data: preview } = useQuery({ queryKey: ['room', id], queryFn: () => get<Room & { canJoin: boolean; seats: SeatT[]; isModerator: boolean }>(`/rooms/${id}`), enabled: stage === 'preview' });
   const { data: friends } = useQuery({ queryKey: ['friends'], queryFn: () => get<PublicUser[]>('/users/friends'), enabled: sheet === 'members' });
@@ -206,11 +229,36 @@ export function RoomScreen() {
     navigate('/app/rooms', { replace: true });
   };
 
+  const closeRoom = async () => {
+    if (!id || closeSubmitting) return;
+    setCloseSubmitting(true);
+    try {
+      const result = await emitAck<{ ok: boolean; error?: string }>('room:close', { roomId: id });
+      if (!result.ok) {
+        toast({ kind: 'error', title: t('room.closeFailed') });
+        return;
+      }
+      setCloseOpen(false);
+      setSheet(null);
+    } catch {
+      toast({ kind: 'error', title: t('room.closeFailed') });
+    } finally {
+      setCloseSubmitting(false);
+    }
+  };
+
   useEffect(() => {
     // if we were already in this room (e.g. returned via the mini player), go straight to live
     if (room.roomId === id) setStage('live');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
+
+  useEffect(() => {
+    if (!id || stage !== 'preview' || !preview?.isOwner || room.roomId === id || autoJoinAttempted.current === id) return;
+    autoJoinAttempted.current = id;
+    void doJoin();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, preview?.isOwner, room.roomId, stage]);
 
   useEffect(() => {
     if (showChat) chatRef.current?.scrollTo({ top: chatRef.current.scrollHeight });
@@ -256,6 +304,7 @@ export function RoomScreen() {
   };
 
   const micStatusText = room.voiceStatus === 'requesting' ? t('room.voiceConnecting') : room.voiceStatus === 'live' ? t('room.voiceLive') : room.voiceStatus === 'listen-only' ? t('room.voiceListenOnly') : null;
+  const closingSeconds = closingAt === null ? 0 : Math.max(0, Math.ceil((closingAt - now) / 1000));
 
   /* ------------------------------ preview ----------------------------- */
   if (stage !== 'live') {
@@ -416,7 +465,7 @@ export function RoomScreen() {
       <SeatActions seat={seatTarget} onClose={() => setSeatTarget(null)} isMod={isMod} isOwner={room.role === 'owner'} onGift={(u) => { setSeatTarget(null); setGiftTarget({ userId: u.id, nickname: u.nickname, avatarUrl: u.avatarUrl }); setSheet('gift'); }} />
       <MembersSheet open={sheet === 'members'} onClose={() => setSheet(null)} friends={friends ?? []} onInvite={(u) => setInvite(u)} onGift={(u) => { setSheet(null); setGiftTarget({ userId: u.id, nickname: u.nickname, avatarUrl: u.avatarUrl }); setSheet('gift'); }} />
       <MicRequestsSheet open={sheet === 'requests'} onClose={() => setSheet(null)} />
-      <RoomMoreSheet open={sheet === 'more'} onClose={() => setSheet(null)} isMod={isMod} isOwner={room.role === 'owner'} onLeave={() => setLeaveOpen(true)} onEdit={() => { setSheet('edit'); }} />
+      <RoomMoreSheet open={sheet === 'more'} onClose={() => setSheet(null)} isMod={isMod} isOwner={room.role === 'owner'} onLeave={() => setLeaveOpen(true)} onCloseRoom={() => { setSheet(null); setCloseOpen(true); }} onEdit={() => { setSheet('edit'); }} />
       <CreateRoomSheet open={sheet === 'edit'} onClose={() => setSheet(null)} edit={info ? ({ ...info, ...preview, isPrivate: info.isPrivate, hasPassword: false, tags: preview?.tags ?? [], categoryId: preview?.categoryId ?? null } as unknown as Room) : null} onCreated={() => {}} />
       <GiftSheet open={sheet === 'gift'} onClose={() => setSheet(null)} target={giftTarget} roomId={id} />
       <InviteDialog user={invite} onClose={() => setInvite(null)} roomId={id!} />
@@ -426,6 +475,17 @@ export function RoomScreen() {
           <Button variant="ghost" full onClick={() => setLeaveOpen(false)}>{t('common.cancel')}</Button>
           <Button variant="danger" full onClick={() => void leave()} icon={<LogOut className="h-4 w-4" />}>{t('room.leaveRoom')}</Button>
         </div>
+      </Dialog>
+      <Dialog open={closeOpen} onClose={() => setCloseOpen(false)} title={t('rooms.closeRoom')}>
+        <p className="text-[13px] text-muted">{t('rooms.closeConfirm')}</p>
+        <div className="mt-4 flex gap-2">
+          <Button variant="ghost" full onClick={() => setCloseOpen(false)}>{t('common.cancel')}</Button>
+          <Button variant="danger" full onClick={() => void closeRoom()} disabled={closeSubmitting} icon={<X className="h-4 w-4" />}>{t('rooms.closeRoom')}</Button>
+        </div>
+      </Dialog>
+      <Dialog open={closingAt !== null} onClose={() => {}} title={t('room.roomEnding')}>
+        <p className="text-[13px] text-muted">{t('room.roomEndingCountdown', { name: info?.owner?.nickname ?? t('rooms.host'), seconds: closingSeconds })}</p>
+        <div className="mt-5 grid h-14 w-14 place-items-center rounded-full bg-danger/15 text-2xl font-black tabular text-danger mx-auto">{closingSeconds}</div>
       </Dialog>
     </div>
   );
@@ -595,7 +655,7 @@ function MicRequestsSheet({ open, onClose }: { open: boolean; onClose: () => voi
 }
 
 /* ------------------------------ more / settings ------------------------- */
-function RoomMoreSheet({ open, onClose, isMod, isOwner, onLeave, onEdit }: { open: boolean; onClose: () => void; isMod: boolean; isOwner: boolean; onLeave: () => void; onEdit: () => void }) {
+function RoomMoreSheet({ open, onClose, isMod, isOwner, onLeave, onCloseRoom, onEdit }: { open: boolean; onClose: () => void; isMod: boolean; isOwner: boolean; onLeave: () => void; onCloseRoom: () => void; onEdit: () => void }) {
   const { t } = useTranslation();
   const room = useRoomStore();
   const [announce, setAnnounce] = useState(room.info?.announcement ?? '');
@@ -611,8 +671,9 @@ function RoomMoreSheet({ open, onClose, isMod, isOwner, onLeave, onEdit }: { ope
           </Field>
         )}
         {isOwner && <Button variant="secondary" full onClick={onEdit} icon={<Settings className="h-4 w-4" />}>{t('rooms.editTitle')}</Button>}
-        <Button variant="danger" full onClick={onLeave} icon={<LogOut className="h-4 w-4" />}>{t('room.leaveRoom')}</Button>
-        {isOwner && <p className="text-center text-[11px] text-muted">{t('rooms.closeRoom')} →</p>}
+        {isOwner
+          ? <Button variant="danger" full onClick={onCloseRoom} icon={<X className="h-4 w-4" />}>{t('rooms.closeRoom')}</Button>
+          : <Button variant="danger" full onClick={onLeave} icon={<LogOut className="h-4 w-4" />}>{t('room.leaveRoom')}</Button>}
       </div>
     </Sheet>
   );
