@@ -1,9 +1,0 @@
-{
-  "name": "voiceplay",
-  "deploy": {
-    "install": "pnpm install --frozen-lockfile",
-    "build": "pnpm --filter @voiceplay/web build",
-    "output_directory": "apps/web/dist"
-  },
-  "spa_fallback": "/index.html"
-}

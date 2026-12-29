@@ -1,21 +1,20 @@
-# Free hosted preview
+# Hosted preview
 
 This deployment is intended for a public demo, not production. It uses:
 
-- **AWS Amplify Basic** for static web hosting.
+- **Vercel** for static web hosting.
 - **Render Free** for the Express API and Socket.IO.
 - **Neon Free** for PostgreSQL.
 
-The free plans have limits. Render can sleep after 15 idle minutes, with a cold start of about one minute; its filesystem is temporary. Neon pauses idle compute and allows 1 GB per project. Amplify Basic pauses service when its included limits are reached. Use the provider-assigned subdomains until you have a domain you own.
+The free plans have limits. Render can sleep after 15 idle minutes, with a cold start of about one minute; its filesystem is temporary. Neon pauses idle compute and allows 1 GB per project. Vercel usage and custom-domain eligibility depend on its current plan terms.
 
 ## Set up the services
 
-1. Create a Neon Free project and copy its pooled PostgreSQL connection string.
-2. In Render, create a Blueprint from this repository's `main` branch. Render reads `render.yaml`; provide the Neon connection string for `DATABASE_URL`. `WEB_URL` can be updated after Amplify gives you the frontend URL.
-3. In AWS Amplify, create a web app from the same GitHub repository and deploy the `main` branch. Amplify reads `amplify.jsonc`.
-4. In Amplify's environment variables, set `VITE_API_URL` to the Render API URL (for example, `https://voiceplay-api.onrender.com`) and redeploy.
-5. Set Render's `WEB_URL` to the Amplify app URL and redeploy the API. This is required for Socket.IO browser connections.
-6. Confirm the API responds at `https://<render-api-host>/api/health`.
+1. In Render, create a Blueprint from this repository's `main` branch. Render reads `render.yaml`; provide the Neon pooled PostgreSQL connection string for `DATABASE_URL`. Set `WEB_URL` to your frontend origin (for example, `https://craft-stack.studio`).
+2. In Vercel, import the same GitHub repository and deploy the `main` branch. Vercel reads `vercel.json`; use the repository root as the project root.
+3. In Vercel's production environment variables, set `VITE_API_URL` to the Render API URL (for example, `https://voiceplay-api.onrender.com`) and redeploy.
+4. Add your custom domain in Vercel's project settings and configure the DNS records Vercel shows at your domain registrar. The configured domain should match Render's `WEB_URL`.
+5. Confirm the API responds at `https://<render-api-host>/api/health` and the frontend loads at your custom domain.
 
 Render generates `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET`. The API uses Render's `RENDER_EXTERNAL_URL` for public upload links unless `PUBLIC_URL` is explicitly set.
 

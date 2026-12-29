@@ -57,7 +57,7 @@ Everything optional lives in `services/api/.env` (see `.env.example`). Defaults 
 
 ## Free hosted preview
 
-The repo includes a no-cost preview setup: AWS Amplify for the web app, Render Free for the Express/Socket.IO API, and Neon Free for PostgreSQL. Use the provider-generated URLs until you have a domain. This is for demos, not production:
+The repo includes a hosted preview setup: Vercel for the web app, Render Free for the Express/Socket.IO API, and Neon Free for PostgreSQL. This is for demos, not production:
 
 - Render Free can sleep after 15 minutes without traffic, and waking it can take about a minute. Its local filesystem is temporary, so uploaded avatars and covers are lost when the service restarts or sleeps.
 - Neon Free pauses idle compute and has a 1 GB database limit per project.
