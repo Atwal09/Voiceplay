@@ -10,7 +10,7 @@ export const config = {
   env: process.env.NODE_ENV ?? 'development',
   isProd: process.env.NODE_ENV === 'production',
   port: Number(process.env.PORT ?? 4010),
-  publicUrl: process.env.PUBLIC_URL ?? `http://localhost:${process.env.PORT ?? 4010}`,
+  publicUrl: process.env.PUBLIC_URL ?? process.env.RENDER_EXTERNAL_URL ?? `http://localhost:${process.env.PORT ?? 4010}`,
   webUrl: process.env.WEB_URL ?? 'http://localhost:5173',
   databaseUrl: process.env.DATABASE_URL?.trim() || '',
   embedded: {

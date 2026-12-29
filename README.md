@@ -14,7 +14,7 @@ Built as an app first (this repo). The admin panel is the next step and is not p
 
 ## Run it
 
-Requirements: Node 20+ and pnpm.
+Requirements: Node 24+ and pnpm.
 
 ```bash
 pnpm install
@@ -54,6 +54,16 @@ Everything optional lives in `services/api/.env` (see `.env.example`). Defaults 
 | `SMS_PROVIDER` + `TWILIO_*`                | Real SMS OTP                                                 |
 | `GOOGLE_CLIENT_ID`, `FACEBOOK_APP_ID/SECRET` (+ matching `VITE_*` in `apps/web/.env`) | Social sign-in |
 | `ZEGO_APP_ID`, `ZEGO_SERVER_SECRET`        | Scalable voice rooms. Without it, rooms use browser WebRTC (peer-to-peer), which is fine for small rooms on localhost/HTTPS |
+
+## Free hosted preview
+
+The repo includes a no-cost preview setup: AWS Amplify for the web app, Render Free for the Express/Socket.IO API, and Neon Free for PostgreSQL. Use the provider-generated URLs until you have a domain. This is for demos, not production:
+
+- Render Free can sleep after 15 minutes without traffic, and waking it can take about a minute. Its local filesystem is temporary, so uploaded avatars and covers are lost when the service restarts or sleeps.
+- Neon Free pauses idle compute and has a 1 GB database limit per project.
+- The API seeds demo data on startup. Email/SMS OTP needs a configured delivery provider; demo accounts are for testing only.
+
+See [docs/deployment.md](docs/deployment.md) for setup steps and environment variables.
 
 ## Android app
 
