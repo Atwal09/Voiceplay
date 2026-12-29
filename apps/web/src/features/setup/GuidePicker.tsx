@@ -4,16 +4,41 @@ import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { StaticAvatar } from '@/components/ui/StaticAvatar';
 import { CharacterPortrait } from '@/components/three/character/AnimatedCharacter';
 import { AmbientBackground } from '@/components/layout/AmbientBackground';
 import { useAuthStore } from '@/stores/auth';
 import { useAppStore } from '@/stores/app';
 import { useConfig } from '@/hooks/useMe';
 import { patch, ApiError } from '@/lib/api';
-import { PRESET_COLORS } from '@/lib/avatar';
 import { cn } from '@/lib/utils';
 import { sfx } from '@/lib/audio';
 import type { GuideKey } from '@/lib/types';
+
+type GuideChoice = 'luna' | 'zayn' | 'noor' | 'omar';
+
+const GUIDE_KEYS: ReadonlySet<GuideKey> = new Set(['luna', 'zayn', 'noor', 'omar']);
+const GUIDE_AVATARS: Record<GuideKey, string> = {
+  luna: 'female-1',
+  zayn: 'male-1',
+  noor: 'female-4',
+  omar: 'male-3',
+  ember: 'female-2',
+};
+const GULF_COUNTRIES = new Set(['Saudi Arabia', 'United Arab Emirates', 'Qatar', 'Kuwait', 'Bahrain', 'Oman']);
+const ARAB_COUNTRIES = new Set(['Egypt', 'Jordan', 'Morocco', 'Iraq', 'Lebanon', 'Tunisia', 'Algeria', 'Libya', 'Sudan', 'Yemen', 'Palestine', 'Syria']);
+const ASIAN_COUNTRIES = new Set(['India', 'Pakistan', 'Bangladesh', 'Indonesia', 'Malaysia', 'Philippines', 'Sri Lanka', 'Vietnam', 'Thailand', 'Singapore']);
+
+function isGuideChoice(key: GuideKey): key is GuideChoice {
+  return GUIDE_KEYS.has(key);
+}
+
+function recommendedGuide(country?: string | null): GuideChoice {
+  if (country && GULF_COUNTRIES.has(country)) return 'omar';
+  if (country && ARAB_COUNTRIES.has(country)) return 'noor';
+  if (country && ASIAN_COUNTRIES.has(country)) return 'zayn';
+  return 'luna';
+}
 
 export default function GuidePicker() {
   const { t } = useTranslation();
@@ -21,13 +46,13 @@ export default function GuidePicker() {
   const user = useAuthStore((s) => s.user);
   const refreshMe = useAuthStore((s) => s.refreshMe);
   const toast = useAppStore((s) => s.toast);
-  const lang = useAppStore((s) => s.lang);
   const { data: config } = useConfig();
-  const [selected, setSelected] = useState<GuideKey>((user?.guideKey as GuideKey) ?? (lang === 'ar' ? 'noor' : 'luna'));
+  const suggested = recommendedGuide(user?.country);
+  const [selected, setSelected] = useState<GuideKey>(() => user?.guideKey && isGuideChoice(user.guideKey) ? user.guideKey : suggested);
   const [saving, setSaving] = useState(false);
   const [wave, setWave] = useState(0);
 
-  const guides = config?.guides ?? [];
+  const guides = (config?.guides ?? []).filter((guide) => isGuideChoice(guide.key));
   const chosen = guides.find((g) => g.key === selected);
 
   const next = async () => {
@@ -48,7 +73,7 @@ export default function GuidePicker() {
       <AmbientBackground />
       <div className="relative mx-auto flex h-full w-full max-w-[440px] flex-col px-5 pt-[calc(env(safe-area-inset-top)+24px)]">
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-violet">{t('setup.step', { n: 1, total: 1 })}</p>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-violet">{t('setup.step', { n: 5, total: 5 })}</p>
           <h1 className="text-[24px] font-black leading-tight">{t('setup.chooseGuide')}</h1>
           <p className="mt-1.5 text-[13px] leading-relaxed text-muted">{t('setup.guideSubtitle')}</p>
         </motion.div>
@@ -80,10 +105,8 @@ export default function GuidePicker() {
                 }}
                 className={cn('relative flex flex-col items-center gap-1 rounded-2xl border px-2 py-2 transition-colors', active ? 'border-violet bg-brand/15' : 'border-transparent bg-white/3')}
               >
-                {g.suggestedFor?.includes(lang) && <span className="absolute -top-2 rounded-full bg-gold px-1.5 text-[8px] font-black uppercase text-[#2a1d05]">{t('setup.suggested')}</span>}
-                <span className="grid h-11 w-11 place-items-center rounded-full" style={{ background: `linear-gradient(135deg, ${PRESET_COLORS[g.key][0]}, ${PRESET_COLORS[g.key][1]})` }}>
-                  <span className="text-[18px] font-black text-white drop-shadow">{g.name[0]}</span>
-                </span>
+                {g.key === suggested && <span className="absolute -top-2 rounded-full bg-gold px-1.5 text-[8px] font-black uppercase text-[#2a1d05]">{t('setup.suggested')}</span>}
+                <StaticAvatar id={GUIDE_AVATARS[g.key]} size={44} />
                 <span className={cn('text-[11px] font-semibold', active ? 'text-ink' : 'text-muted')}>{g.name}</span>
               </motion.button>
             );

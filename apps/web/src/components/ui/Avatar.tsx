@@ -1,6 +1,7 @@
 import { motion } from 'motion/react';
 import { cn, initials } from '@/lib/utils';
 import { imageUrl, presetOf, presetGradient } from '@/lib/avatar';
+import { StaticAvatar, staticAvatarId } from './StaticAvatar';
 
 interface AvatarProps {
   src?: string | null;
@@ -17,6 +18,7 @@ interface AvatarProps {
 /** Round avatar: uploaded photo, or a cute vector face on the preset's gradient. */
 export function Avatar({ src, name, size = 48, vipLevel = 0, online, className, ringColor, onClick, speaking }: AvatarProps) {
   const preset = presetOf(src);
+  const staticId = staticAvatarId(src);
   const url = imageUrl(src);
   const gradient = presetGradient(preset ?? 'luna');
   const ring = ringColor ?? (vipLevel > 0 ? ['#C9D1E3', '#F5C45E', '#27D8E8', '#B66AFF'][Math.min(3, vipLevel - 1)] : undefined);
@@ -55,7 +57,9 @@ export function Avatar({ src, name, size = 48, vipLevel = 0, online, className, 
           boxShadow: ring ? `0 0 0 2px ${ring}, 0 0 14px -2px ${ring}` : '0 0 0 2px rgba(255,255,255,0.06)',
         }}
       >
-        {url ? (
+        {staticId ? (
+          <StaticAvatar id={staticId} size={size} className="h-full w-full" />
+        ) : url ? (
           <img src={url} alt={name ?? ''} className="h-full w-full object-cover" draggable={false} />
         ) : (
           <div className="flex h-full w-full items-center justify-center" style={preset ? undefined : { background: 'linear-gradient(135deg,#5269D9,#923BFF)' }}>

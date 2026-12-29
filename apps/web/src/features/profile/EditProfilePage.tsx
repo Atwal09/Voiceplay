@@ -148,7 +148,7 @@ export default function EditProfilePage() {
         <div className="-mt-14 flex items-end gap-4">
           <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 20 }} className="relative">
             <div className="relative h-[116px] w-[116px] overflow-hidden rounded-full border-[3px] border-midnight bg-night shadow-glow-brand">
-              {avatarUrl?.startsWith('http') ? (
+              {avatarUrl?.startsWith('http') || avatarUrl?.startsWith('avatar:') ? (
                 <Avatar src={avatarUrl} name={nickname} size={110} />
               ) : (
                 <CharacterPortrait guideKey={guideKey ?? avatarUrl?.slice(8)} anim="happy" reduced={reduce} units={3.4} centerY={1.5} />
