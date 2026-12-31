@@ -12,7 +12,7 @@ router.use(optionalAuth);
 let cache: { at: number; data: unknown } | null = null;
 
 export const GUIDES = [
-  { key: 'luna', name: 'Luna', title: 'Star Guide', suggestedFor: ['en'], description: 'A dreamy mage who knows every corner of VoicePlay.' },
+  { key: 'luna', name: 'Luna', title: 'Star Guide', suggestedFor: ['en'], description: 'A dreamy stargazer who knows every corner of VoicePlay.' },
   { key: 'zayn', name: 'Zayn', title: 'Game Buddy', suggestedFor: ['en'], description: 'A chill gamer who loves a good challenge.' },
   { key: 'noor', name: 'Noor', title: 'Desert Rose', suggestedFor: ['ar'], description: 'A warm guide who lights up every room.' },
   { key: 'omar', name: 'Omar', title: 'Desert Host', suggestedFor: ['ar'], description: 'A generous host with the best stories.' },
@@ -30,8 +30,9 @@ router.get('/', asyncHandler(async (_req, res) => {
     getSetting('games'),
     many('select id, name, slug, icon, color, sort_order from room_categories where is_active = true order by sort_order, name'),
     many(
-      `select id, title, subtitle, art_key, action_type, action_value, sort_order from banners
-       where is_active = true and (start_at is null or start_at <= now()) and (end_at is null or end_at > now())
+      `select id, title, subtitle, image_url, action_type, action_value, sort_order from banners
+       where is_active = true and image_url is not null
+         and (start_at is null or start_at <= now()) and (end_at is null or end_at > now())
        order by sort_order`,
     ),
     many('select id, name, coins, bonus_coins, price_usd, is_promo, tag from coin_packages where is_active = true order by sort_order'),
@@ -56,7 +57,7 @@ router.get('/', asyncHandler(async (_req, res) => {
     missions,
     games,
     roomCategories,
-    banners: banners.map((b) => ({ ...b, actionType: b.action_type, actionValue: b.action_value, artKey: b.art_key })),
+    banners: banners.map((b) => ({ id: b.id, title: b.title, subtitle: b.subtitle, imageUrl: b.image_url, actionType: b.action_type, actionValue: b.action_value, sortOrder: b.sort_order })),
     packages: packages.map((p) => ({ id: p.id, name: p.name, coins: p.coins, bonusCoins: p.bonus_coins, priceUsd: Number(p.price_usd), isPromo: p.is_promo, tag: p.tag, totalCoins: p.coins + p.bonus_coins })),
     vipPlans: vipPlans.map((p) => ({ ...p, perks: Array.isArray(p.perks) ? p.perks : [] })),
     achievements,

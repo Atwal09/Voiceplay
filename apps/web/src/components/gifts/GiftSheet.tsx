@@ -127,7 +127,7 @@ export function GiftSheet({ open, onClose, target, roomId, conversationId, onSen
               <span className="text-[36px] leading-none">{selected.icon}</span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[14px] font-bold">{selected.name}</p>
-                <p className="text-[11px] uppercase tracking-wider" style={{ color: selected.tier === 'legendary' ? '#F5C45E' : selected.tier === 'epic' ? '#B66AFF' : selected.tier === 'rare' ? '#27D8E8' : '#A9A2B8' }}>{selected.tier}</p>
+                <p className="text-[11px] uppercase tracking-wider" style={{ color: selected.tier === 'legendary' ? '#F5C45E' : selected.tier === 'epic' ? '#b5854f' : selected.tier === 'rare' ? '#2f8a83' : '#A9A2B8' }}>{selected.tier}</p>
               </div>
               <div className="flex items-center gap-1 rounded-full border border-line bg-card px-1 py-0.5">
                 <button onClick={() => setQuantity((q) => Math.max(1, q - 1))} className="grid h-7 w-7 place-items-center rounded-full text-muted hover:text-ink"><Minus className="h-3.5 w-3.5" /></button>

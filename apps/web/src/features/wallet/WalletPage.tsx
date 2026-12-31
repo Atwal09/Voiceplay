@@ -46,17 +46,17 @@ const usd = (n: number) => new Intl.NumberFormat('en-US', { style: 'currency', c
 const TX_META: Record<string, { icon: typeof Gift; color: string }> = {
   purchase: { icon: ShoppingCart, color: '#F5C45E' },
   gift_sent: { icon: Gift, color: '#F06472' },
-  gift_received: { icon: Gift, color: '#27D8E8' },
-  vip_purchase: { icon: Crown, color: '#B66AFF' },
+  gift_received: { icon: Gift, color: '#2f8a83' },
+  vip_purchase: { icon: Crown, color: '#b5854f' },
   daily_reward: { icon: Ticket, color: '#39C98A' },
   spin: { icon: Sparkles, color: '#F5C45E' },
-  mission: { icon: Check, color: '#27D8E8' },
+  mission: { icon: Check, color: '#2f8a83' },
 };
 
 /** Balance figure that pops whenever the value changes. */
 function BalanceTile({ kind, value, label }: { kind: 'coins' | 'gems'; value: number; label: string }) {
   return (
-    <div className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-2xl border border-white/8 bg-[#0d0a18]/55 px-3 py-3 backdrop-blur-sm">
+    <div className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-2xl border border-white/40 bg-[#fffdf8] px-3 py-3">
       <span className="flex items-center gap-2">
         {kind === 'coins' ? <CoinIcon size={22} /> : <GemIcon size={22} />}
         <motion.span key={value} initial={{ scale: 1.25 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 18 }} className="text-[22px] font-black tabular leading-none">
@@ -145,7 +145,7 @@ export default function WalletPage() {
 
       <div className="mx-auto w-full max-w-[480px] px-4 pb-10 pt-3">
         {/* balance card */}
-        <CardSurface className="overflow-hidden rounded-[28px] border border-white/10 bg-gradient-to-br from-[#3a2a6e] via-[#241a45] to-[#151027] p-4 sm:p-5 shadow-card">
+        <CardSurface className="overflow-hidden rounded-[28px] border border-line bg-gradient-to-br from-[#2b2116] via-[#4d3a24] to-[#8a6638] p-4 sm:p-5 shadow-card">
           <div className="pointer-events-none absolute -top-16 end-[-40px] h-44 w-44 rounded-full bg-gold/20 blur-3xl" />
           <div className="relative">
             <p className="text-[12px] font-semibold uppercase tracking-wider text-muted">{t('wallet.balance')}</p>
@@ -335,7 +335,7 @@ export default function WalletPage() {
 
 function CurrencyRefreshButton({ onClick }: { onClick: () => void }) {
   return (
-    <motion.button whileTap={{ rotate: 180, scale: 0.9 }} onClick={onClick} className="grid h-10 w-10 place-items-center rounded-full bg-white/6 border border-white/5" aria-label="refresh">
+    <motion.button whileTap={{ rotate: 180, scale: 0.9 }} onClick={onClick} className="grid h-10 w-10 place-items-center rounded-full bg-white/6 border border-line" aria-label="refresh">
       <Sparkles className="h-4 w-4 text-gold" />
     </motion.button>
   );

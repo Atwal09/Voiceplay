@@ -108,7 +108,7 @@ function BigGift({ item, onDone }: { item: GiftAnimation; onDone: () => void }) 
             radial-gradient(40% 30% at 50% 90%, ${tier.glow}44 0%, transparent 70%)`,
         }}
       />
-      <div className="absolute inset-0 bg-[#07050d]/45" />
+      <div className="absolute inset-0 bg-[#3e3220]/35" />
       <div className="absolute inset-0 bg-noise" />
 
       <div className="absolute inset-0">

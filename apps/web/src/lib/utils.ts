@@ -75,7 +75,7 @@ export function initials(name: string) {
 }
 
 export function hexToRgba(hex: string | null | undefined, alpha = 1) {
-  if (!hex) return `rgba(146,59,255,${alpha})`;
+  if (!hex) return `rgba(140,98,57,${alpha})`;
   const h = hex.replace('#', '');
   const n = h.length === 3 ? h.split('').map((c) => c + c).join('') : h;
   const int = parseInt(n, 16);

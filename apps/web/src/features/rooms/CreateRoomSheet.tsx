@@ -1,14 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
-import { useQuery } from '@tanstack/react-query';
-import { Plus, X, Globe, Lock, Check } from 'lucide-react';
+import { Plus, X, Globe, Lock, Check, Users } from 'lucide-react';
 import { Sheet } from '@/components/ui/Overlays';
 import { Button } from '@/components/ui/Button';
 import { Input, Textarea, Field } from '@/components/ui/Input';
 import { Toggle } from '@/components/ui/Primitives';
-import { CoverArt } from '@/components/art/Artwork';
-import { RoomCategoryIcon, ROOM_COVER_PRESETS, RoomCoverArtwork, roomCoverPresetKey } from '@/components/rooms/RoomVisuals';
+import { RoomCategoryIcon, ROOM_COVER_PRESETS, RoomCoverPhoto, roomCoverKey, roomCoverPresetKey } from '@/components/rooms/RoomVisuals';
 import { useConfig } from '@/hooks/useMe';
 import { post, patch, ApiError } from '@/lib/api';
 import { useAppStore } from '@/stores/app';
@@ -17,7 +15,9 @@ import { imageUrl } from '@/lib/avatar';
 import { cn } from '@/lib/utils';
 import type { Room } from '@/lib/types';
 
-const BACKGROUNDS = ['aurora', 'nebula', 'sunset', 'forest', 'ocean', 'gold'] as const;
+const MIN_LISTENERS = 10;
+const MAX_LISTENERS = 30;
+const DEFAULT_LISTENERS = 20;
 
 export function CreateRoomSheet({ open, onClose, onCreated, edit }: { open: boolean; onClose: () => void; onCreated: (room: Room) => void; edit?: Room | null }) {
   const { t } = useTranslation();
@@ -34,9 +34,9 @@ export function CreateRoomSheet({ open, onClose, onCreated, edit }: { open: bool
   const [tagInput, setTagInput] = useState('');
   const [isPrivate, setIsPrivate] = useState(false);
   const [password, setPassword] = useState('');
-  const [background, setBackground] = useState<(typeof BACKGROUNDS)[number]>('aurora');
   const [coverUrl, setCoverUrl] = useState<string | null>(null);
   const [maxMics, setMaxMics] = useState(5);
+  const [capacity, setCapacity] = useState(DEFAULT_LISTENERS);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -48,9 +48,9 @@ export function CreateRoomSheet({ open, onClose, onCreated, edit }: { open: bool
       setCategoryId(edit.categoryId ?? '');
       setTags(edit.tags);
       setIsPrivate(edit.isPrivate);
-      setBackground((edit.backgroundKey as (typeof BACKGROUNDS)[number]) ?? 'aurora');
       setCoverUrl(edit.coverUrl);
       setMaxMics(edit.maxMics);
+      setCapacity(Math.min(MAX_LISTENERS, Math.max(MIN_LISTENERS, edit.capacity || DEFAULT_LISTENERS)));
     } else {
       setName('');
       setDescription('');
@@ -58,9 +58,9 @@ export function CreateRoomSheet({ open, onClose, onCreated, edit }: { open: bool
       setTags([]);
       setIsPrivate(false);
       setPassword('');
-      setBackground('aurora');
       setCoverUrl(`preset:room-cover-${ROOM_COVER_PRESETS[0].key}`);
       setMaxMics(maxAllowedMics);
+      setCapacity(DEFAULT_LISTENERS);
     }
     setError(null);
   }, [open, edit, config, maxAllowedMics]);
@@ -76,7 +76,7 @@ export function CreateRoomSheet({ open, onClose, onCreated, edit }: { open: bool
     setSaving(true);
     setError(null);
     try {
-      const body: Record<string, unknown> = { name: name.trim(), description: description.trim(), categoryId: categoryId || undefined, tags, isPrivate, backgroundKey: background };
+      const body: Record<string, unknown> = { name: name.trim(), description: description.trim(), categoryId: categoryId || undefined, tags, isPrivate, capacity };
       if (!edit) body.maxMics = maxMics;
       if (!edit || coverUrl !== edit.coverUrl) body.coverUrl = coverUrl ?? undefined;
       if (isPrivate) body.password = password;
@@ -96,6 +96,7 @@ export function CreateRoomSheet({ open, onClose, onCreated, edit }: { open: bool
   const valid = name.trim().length >= 3 && (!isPrivate || password.length >= 4);
   const selectedCoverKey = roomCoverPresetKey(coverUrl);
   const uploadedCover = imageUrl(coverUrl);
+  const categorySlug = (config?.roomCategories ?? []).find((c) => c.id === categoryId)?.slug;
 
   return (
     <Sheet open={open} onClose={onClose} title={edit ? t('rooms.editTitle') : t('rooms.createTitle')} className="max-h-[92%]">
@@ -105,9 +106,9 @@ export function CreateRoomSheet({ open, onClose, onCreated, edit }: { open: bool
           {uploadedCover ? (
             <img src={uploadedCover} alt="" className="absolute inset-0 h-full w-full object-cover" />
           ) : selectedCoverKey ? (
-            <RoomCoverArtwork presetKey={selectedCoverKey} className="absolute inset-0 h-full w-full" />
+            <RoomCoverPhoto presetKey={selectedCoverKey} className="absolute inset-0 h-full w-full" />
           ) : (
-            <CoverArt backgroundKey={background} className="absolute inset-0 h-full w-full" />
+            <RoomCoverPhoto presetKey={roomCoverKey(coverUrl, categorySlug)} className="absolute inset-0 h-full w-full" />
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-midnight/80 to-transparent" />
           <div className="absolute bottom-2.5 start-3">
@@ -123,7 +124,7 @@ export function CreateRoomSheet({ open, onClose, onCreated, edit }: { open: bool
           <div className="grid grid-cols-3 gap-2">
             {(config?.roomCategories ?? []).map((c) => (
               <button key={c.id} type="button" aria-pressed={categoryId === c.id} onClick={() => setCategoryId(c.id)} className={cn('flex min-h-[72px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-2xl border px-2 py-2 text-center text-[11px] font-semibold transition', categoryId === c.id ? 'border-violet/70 bg-violet/15 text-ink' : 'border-line bg-night/70 text-muted')}>
-                <span className="grid h-8 w-8 place-items-center rounded-full bg-white/5">
+                <span className="grid h-8 w-8 place-items-center rounded-full bg-card-2">
                   <RoomCategoryIcon slug={c.slug} color={c.color} className="h-[18px] w-[18px]" />
                 </span>
                 <span className="line-clamp-2">{c.name}</span>
@@ -157,7 +158,7 @@ export function CreateRoomSheet({ open, onClose, onCreated, edit }: { open: bool
                 {tags.map((tg) => (
                   <span key={tg} className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-brand/25 bg-brand/12 ps-2.5 pe-1.5 text-[12px] font-semibold text-violet">
                     <span>#{tg}</span>
-                    <button type="button" aria-label={t('rooms.removeTag', { tag: tg })} onClick={() => setTags(tags.filter((x) => x !== tg))} className="grid h-6 w-6 place-items-center rounded-md text-muted hover:bg-white/8 hover:text-ink">
+                    <button type="button" aria-label={t('rooms.removeTag', { tag: tg })} onClick={() => setTags(tags.filter((x) => x !== tg))} className="grid h-6 w-6 place-items-center rounded-md text-muted hover:bg-card-2 hover:text-ink">
                       <X className="h-3.5 w-3.5" />
                     </button>
                   </span>
@@ -172,7 +173,7 @@ export function CreateRoomSheet({ open, onClose, onCreated, edit }: { open: bool
                   onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addTag())}
                   placeholder={t('rooms.tagPlaceholder')}
                   aria-label={t('rooms.tagPlaceholder')}
-                  className="h-10 min-w-0 flex-1 rounded-xl border border-line bg-[#100d1b] px-3 text-[12px] outline-none transition focus:border-brand"
+                  className="h-10 min-w-0 flex-1 rounded-xl border border-line bg-white px-3 text-[12px] outline-none transition focus:border-brand"
                 />
                 <button type="button" onClick={addTag} disabled={tagInput.trim().length < 2} className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-violet px-3 text-[12px] font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-40">
                   <Plus className="h-3.5 w-3.5" /> {t('rooms.tagAdd')}
@@ -190,7 +191,7 @@ export function CreateRoomSheet({ open, onClose, onCreated, edit }: { open: bool
               return (
                 <button key={preset.key} type="button" aria-pressed={selected} onClick={() => setCoverUrl(value)} className={cn('overflow-hidden rounded-xl border text-start transition', selected ? 'border-violet ring-2 ring-violet/50' : 'border-line opacity-85 hover:opacity-100')}>
                   <span className="relative block h-[62px] overflow-hidden">
-                    <RoomCoverArtwork presetKey={preset.key} />
+                    <RoomCoverPhoto presetKey={preset.key} />
                     {selected && <span className="absolute end-1.5 top-1.5 grid h-5 w-5 place-items-center rounded-full bg-violet text-white"><Check className="h-3 w-3" /></span>}
                   </span>
                   <span className="block truncate px-2 py-1.5 text-[10px] font-semibold">{t(preset.label)}</span>
@@ -200,14 +201,35 @@ export function CreateRoomSheet({ open, onClose, onCreated, edit }: { open: bool
           </div>
         </Field>
 
-        <Field label={t('rooms.background')}>
-          <div className="grid grid-cols-3 gap-2.5">
-            {BACKGROUNDS.map((b) => (
-              <button key={b} type="button" aria-label={t(`rooms.backgrounds.${b}`)} aria-pressed={background === b} onClick={() => setBackground(b)} className={cn('relative h-14 overflow-hidden rounded-xl border transition', background === b ? 'border-violet ring-2 ring-violet/50' : 'border-line opacity-75 hover:opacity-100')}>
-                <CoverArt backgroundKey={b} className="h-full w-full" />
-                <span className="absolute inset-x-0 bottom-0 bg-midnight/75 px-1 py-0.5 text-center text-[9px] font-semibold">{t(`rooms.backgrounds.${b}`)}</span>
-              </button>
-            ))}
+        <Field
+          label={t('rooms.maxListeners')}
+          hint={t('rooms.maxListenersHint', { min: MIN_LISTENERS, max: MAX_LISTENERS })}
+        >
+          <div className="rounded-2xl border border-line bg-night/70 px-4 py-3">
+            <div className="mb-2 flex items-center justify-between">
+              <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-muted">
+                <Users className="h-4 w-4 text-aqua" />
+                {t('rooms.maxListeners')}
+              </span>
+              <span className="inline-flex h-7 min-w-[44px] items-center justify-center rounded-full bg-brand/12 px-2.5 text-[13px] font-extrabold text-brand tabular">
+                {capacity}
+              </span>
+            </div>
+            <input
+              type="range"
+              min={MIN_LISTENERS}
+              max={MAX_LISTENERS}
+              step={1}
+              value={capacity}
+              onChange={(e) => setCapacity(Number(e.target.value))}
+              aria-label={t('rooms.maxListeners')}
+              className="h-2 w-full cursor-pointer accent-brand"
+            />
+            <div className="mt-1 flex justify-between text-[10px] font-semibold text-muted tabular">
+              <span>{MIN_LISTENERS}</span>
+              <span>20</span>
+              <span>{MAX_LISTENERS}</span>
+            </div>
           </div>
         </Field>
 

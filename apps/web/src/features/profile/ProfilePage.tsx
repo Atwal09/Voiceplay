@@ -4,16 +4,15 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import {
-  Wallet, Crown, Receipt, Gift, Settings as SettingsIcon, BadgeCheck, UserPlus, MessageCircle, MoreVertical, Pencil, Share2, Copy, Mic2, Ban, Flag, X, Check, Sparkles,
+  Wallet, Crown, Receipt, Gift, Settings as SettingsIcon, BadgeCheck, UserPlus, MessageCircle, MoreVertical, Pencil, Share2, Copy, Mic2, Ban, Flag, X, Check, Sparkles, ChevronRight, Users, Trophy,
 } from 'lucide-react';
 import { Avatar, VipBadge } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { PageHeader, LevelRing, ProgressBar, Chip, EmptyState, Skeleton } from '@/components/ui/Primitives';
 import { Sheet, Dialog } from '@/components/ui/Overlays';
-import { CardSurface, CoverArt } from '@/components/art/Artwork';
+import { CoverArt } from '@/components/art/Artwork';
 import { ProfileCoverArt, profileCoverPresetKey } from '@/components/profile/ProfileCover';
-import { RoomCoverArtwork, roomCoverPresetKey } from '@/components/rooms/RoomVisuals';
-import { CharacterPortrait } from '@/components/three/character/AnimatedCharacter';
+import { RoomCoverPhoto, roomCoverKey } from '@/components/rooms/RoomVisuals';
 import { useAuthStore } from '@/stores/auth';
 import { useAppStore } from '@/stores/app';
 import { useUserActions } from '@/lib/actions';
@@ -41,14 +40,13 @@ export const useProfile = (ref: string) =>
 const FRAME: Record<number, string> = {
   1: 'linear-gradient(135deg,#C9D1E3,#AAB4C8)',
   2: 'linear-gradient(135deg,#FFE29A,#D8AD55)',
-  3: 'linear-gradient(135deg,#B6F6FB,#27D8E8,#5269D9)',
-  4: 'linear-gradient(135deg,#E3C8FF,#B66AFF,#923BFF)',
+  3: 'linear-gradient(135deg,#B6F6FB,#2f8a83,#5269D9)',
+  4: 'linear-gradient(135deg,#E3C8FF,#b5854f,#8c6239)',
 };
 
-/** Identity card header shared by own and other profiles. */
-export function ProfileHeader({ user, actions, guide3d = true }: { user: PublicUser | Me; actions?: React.ReactNode; guide3d?: boolean }) {
+/** Identity card header shared by own and other profiles — banner image only, no 3D character. */
+export function ProfileHeader({ user, actions, overlayActions }: { user: PublicUser | Me; actions?: React.ReactNode; overlayActions?: React.ReactNode }) {
   const { t } = useTranslation();
-  const reduce = useAppStore((s) => s.reducedMotion);
   const [copied, setCopied] = useState(false);
   const cover = imageUrl(user.coverUrl);
   const coverPreset = profileCoverPresetKey(user.coverUrl);
@@ -70,49 +68,83 @@ export function ProfileHeader({ user, actions, guide3d = true }: { user: PublicU
 
   return (
     <div className="relative">
-      <div className="relative h-[150px] overflow-hidden">
-        {cover ? <img src={cover} alt="" className="h-full w-full object-cover" /> : coverPreset ? <ProfileCoverArt presetKey={coverPreset} className="h-full w-full" /> : <CoverArt backgroundKey="nebula" className="h-full w-full" />}
-        <div className="absolute inset-0 bg-gradient-to-t from-midnight via-midnight/40 to-transparent" />
-        {vipLevel > 0 && <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-gold to-transparent" />}
-        {guide3d && (
-          <div className="absolute -bottom-1 end-2 h-[190px] w-[150px]">
-            <CharacterPortrait guideKey={user.guideKey} anim="idle" reduced={reduce} units={4.4} centerY={1.65} scale={0.98} dpr={[1, 1.25]} />
+      {/* Full-bleed banner photo only */}
+      <div className="relative h-[184px] overflow-hidden rounded-b-[28px] shadow-[0_14px_30px_-16px_rgba(68,48,22,0.3)]">
+        {cover ? (
+          <img src={cover} alt="" className="h-full w-full object-cover" />
+        ) : coverPreset ? (
+          <ProfileCoverArt presetKey={coverPreset} className="h-full w-full" />
+        ) : (
+          <CoverArt backgroundKey="nebula" className="h-full w-full" />
+        )}
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-black/25" />
+        {vipLevel > 0 && <div className="absolute inset-x-0 bottom-0 h-[2px] bg-gradient-to-r from-transparent via-gold to-transparent" />}
+        {overlayActions && (
+          <div className="absolute end-4 top-[calc(env(safe-area-inset-top)+12px)] z-10 flex items-center gap-2">
+            {overlayActions}
           </div>
         )}
       </div>
 
-      <div className="relative px-4 pt-1">
+      <div className="relative px-4">
         <div className="flex items-end gap-3">
-          <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 20 }} className="relative -mt-10">
-            <div className="rounded-full p-[3px]" style={{ background: FRAME[vipLevel] || 'rgba(255,255,255,0.1)', boxShadow: vipLevel > 0 ? '0 0 24px -4px rgba(245,196,94,0.6)' : undefined }}>
-              <Avatar src={user.avatarUrl} name={user.nickname} size={88} className="m-[2px]" />
+          <motion.div
+            initial={{ scale: 0.85, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ type: 'spring', stiffness: 300, damping: 20 }}
+            className="relative -mt-12 shrink-0"
+          >
+            <div
+              className="rounded-full bg-midnight p-[3px] shadow-[0_12px_26px_-8px_rgba(68,48,22,0.35)]"
+              style={{
+                background: FRAME[vipLevel] || '#fdfbf6',
+                boxShadow: vipLevel > 0 ? '0 0 24px -4px rgba(245,196,94,0.65)' : undefined,
+              }}
+            >
+              <Avatar src={user.avatarUrl} name={user.nickname} size={86} className="m-[2px]" />
             </div>
-            {isOnline && <span className="absolute bottom-2 end-2 h-4 w-4 rounded-full border-[3px] border-midnight bg-success" />}
+            {isOnline && <span className="absolute bottom-2 end-2 h-4 w-4 rounded-full border-[3px] border-midnight bg-success shadow-sm" />}
           </motion.div>
-          <div className="min-w-0 flex-1 pb-1">
+
+          <div className="min-w-0 flex-1 pb-1.5 pt-2">
             <div className="flex items-center gap-1.5">
-              <h1 className="truncate text-[20px] font-black leading-tight">{user.nickname}</h1>
+              <h1 className="truncate text-[21px] font-black leading-tight text-ink">{user.nickname}</h1>
               <VipBadge level={vipLevel} size={14} />
               {user.isHost && <BadgeCheck className="h-4 w-4 shrink-0 text-gold" />}
             </div>
-            <button onClick={() => void copy()} className="flex items-center gap-1 text-[12px] text-muted" dir="ltr">
-              <span className="font-mono">{user.publicId}</span>
+            <button
+              type="button"
+              onClick={() => void copy()}
+              className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-[11px] font-semibold text-muted shadow-sm transition active:scale-95"
+              dir="ltr"
+            >
+              <span className="font-mono">ID {user.publicId}</span>
               {copied ? <Check className="h-3 w-3 text-success" /> : <Copy className="h-3 w-3" />}
             </button>
           </div>
         </div>
 
-        <div className="mt-3 flex items-center gap-3 rounded-2xl border border-line/60 bg-card/70 p-2.5">
-          <LevelRing level={progress.level} progress={progress.progress} size={54} />
+        {user.bio && (
+          <p className="mt-3 rounded-2xl border border-line/70 bg-card/80 px-3.5 py-2.5 text-[13px] leading-relaxed text-ink/85 shadow-sm">
+            {user.bio}
+          </p>
+        )}
+
+        {/* Level progress banner card */}
+        <div
+          className="mt-3 flex items-center gap-3 rounded-[22px] border border-brand/20 p-3 shadow-card"
+          style={{ background: 'linear-gradient(135deg, #fffdf8 0%, #f8f0e1 100%)' }}
+        >
+          <LevelRing level={progress.level} progress={progress.progress} size={52} />
           <div className="min-w-0 flex-1">
-            <p className="text-[12px] font-bold text-ink/85">{t('rewards.level', { n: progress.level })}</p>
-            <ProgressBar value={progress.progress} height={6} className="mt-1" />
-            <p className="mt-0.5 text-[10px] text-muted tabular">{t('rewards.nextLevel', { n: progress.needed - progress.intoLevel, n2: progress.level + 1 })}</p>
+            <p className="text-[13px] font-extrabold text-ink">{t('rewards.level', { n: progress.level })}</p>
+            <ProgressBar value={progress.progress} height={7} className="mt-1.5" glow />
+            <p className="mt-1 text-[10.5px] font-medium text-muted tabular">
+              {t('rewards.nextLevel', { n: progress.needed - progress.intoLevel, n2: progress.level + 1 })}
+            </p>
           </div>
           {actions}
         </div>
-
-        {user.bio && <p className="mt-3 text-[13px] leading-relaxed text-ink/80">{user.bio}</p>}
       </div>
     </div>
   );
@@ -121,19 +153,34 @@ export function ProfileHeader({ user, actions, guide3d = true }: { user: PublicU
 function StatsRow({ user, onNavigate }: { user: UserProfileData; onNavigate: (path: string) => void }) {
   const { t } = useTranslation();
   const stats = [
-    { label: t('profile.followers'), value: String(user.counts.followers), path: `/app/u/${user.publicId}/followers` },
-    { label: t('profile.following'), value: String(user.counts.following), path: `/app/u/${user.publicId}/following` },
-    { label: t('profile.friends'), value: String(user.counts.friends), path: `/app/u/${user.publicId}/friends` },
-    { label: t('profile.achievements'), value: `${user.achievements.unlocked}/${user.achievements.total}`, path: '/app/rewards' },
+    { label: t('profile.followers'), value: String(user.counts.followers), path: `/app/u/${user.publicId}/followers`, icon: Users, color: '#2f8a83' },
+    { label: t('profile.following'), value: String(user.counts.following), path: `/app/u/${user.publicId}/following`, icon: UserPlus, color: '#5f74ad' },
+    { label: t('profile.friends'), value: String(user.counts.friends), path: `/app/u/${user.publicId}/friends`, icon: Sparkles, color: '#b5854f' },
+    { label: t('profile.achievements'), value: `${user.achievements.unlocked}/${user.achievements.total}`, path: '/app/rewards', icon: Trophy, color: '#b98a3c' },
   ];
   return (
     <div className="mt-3 grid grid-cols-4 gap-2 px-4">
-      {stats.map((s, i) => (
-        <motion.button key={s.label} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} whileTap={{ scale: 0.96 }} onClick={() => onNavigate(s.path)} className="flex flex-col items-center rounded-2xl border border-line/60 bg-card/70 py-2.5">
-          <span className="text-[17px] font-black tabular text-ink">{s.value}</span>
-          <span className="text-[10px] font-semibold text-muted">{s.label}</span>
-        </motion.button>
-      ))}
+      {stats.map((s, i) => {
+        const Icon = s.icon;
+        return (
+          <motion.button
+            key={s.label}
+            type="button"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: i * 0.05 }}
+            whileTap={{ scale: 0.96 }}
+            onClick={() => onNavigate(s.path)}
+            className="flex flex-col items-center gap-1 rounded-[18px] border border-line bg-card py-2.5 shadow-card"
+          >
+            <span className="grid h-6 w-6 place-items-center rounded-lg" style={{ background: `${s.color}1c`, color: s.color }}>
+              <Icon className="h-3.5 w-3.5" />
+            </span>
+            <span className="text-[16px] font-black leading-none tabular text-ink">{s.value}</span>
+            <span className="w-full truncate px-1 text-center text-[9.5px] font-semibold text-muted">{s.label}</span>
+          </motion.button>
+        );
+      })}
     </div>
   );
 }
@@ -168,7 +215,7 @@ export function RoomsList({ rooms, emptyAction }: { rooms: Room[] | undefined; e
           {rooms.map((r) => (
             <button key={r.id} onClick={() => navigate(`/app/room/${r.id}`)} className="flex items-center gap-3 rounded-2xl border border-line/60 bg-card/70 p-2.5 text-start">
               <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl">
-                {imageUrl(r.coverUrl) ? <img src={imageUrl(r.coverUrl)!} alt="" className="h-full w-full object-cover" /> : roomCoverPresetKey(r.coverUrl) ? <RoomCoverArtwork presetKey={roomCoverPresetKey(r.coverUrl)!} /> : <CoverArt backgroundKey={r.backgroundKey} className="h-full w-full" />}
+                {imageUrl(r.coverUrl) ? <img src={imageUrl(r.coverUrl)!} alt="" className="h-full w-full object-cover" /> : <RoomCoverPhoto presetKey={roomCoverKey(r.coverUrl, r.category?.slug)} />}
               </div>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[14px] font-bold">{r.name}</p>
@@ -196,27 +243,41 @@ export function ProfilePage() {
 
   const unlocked = (achievements ?? []).filter((a) => a.unlocked_at);
   const centre = [
-    { icon: <Wallet className="h-5 w-5" />, label: t('profile.wallet'), value: `${(me?.coins ?? 0).toLocaleString('en-US')} · ${(me?.gems ?? 0).toLocaleString('en-US')}`, path: '/app/wallet', color: '#F5C45E' },
-    { icon: <Crown className="h-5 w-5" />, label: t('profile.vip'), value: me?.vip ? `VIP ${me.vip.level}` : t('vip.notMember'), path: '/app/vip', color: '#B66AFF' },
-    { icon: <Receipt className="h-5 w-5" />, label: t('profile.transactions'), value: '', path: '/app/wallet', color: '#27D8E8' },
-    { icon: <Gift className="h-5 w-5" />, label: t('profile.rewards'), value: '', path: '/app/rewards', color: '#F06472' },
-    { icon: <Mic2 className="h-5 w-5" />, label: t('profile.hostCentre'), value: '', path: '/app/settings', color: '#39C98A' },
-    { icon: <SettingsIcon className="h-5 w-5" />, label: t('profile.settings'), value: '', path: '/app/settings', color: '#A9A2B8' },
+    { icon: <Receipt className="h-4.5 w-4.5" />, label: t('profile.transactions'), path: '/app/wallet', color: '#2f8a83' },
+    { icon: <Gift className="h-4.5 w-4.5" />, label: t('profile.rewards'), path: '/app/rewards', color: '#cf5560' },
+    { icon: <Mic2 className="h-4.5 w-4.5" />, label: t('profile.hostCentre'), path: '/app/settings', color: '#3f9b72' },
+    { icon: <SettingsIcon className="h-4.5 w-4.5" />, label: t('profile.settings'), path: '/app/settings', color: '#5f74ad' },
   ];
+
+  const shareSettings = (
+    <>
+      <motion.button
+        type="button"
+        whileTap={{ scale: 0.9 }}
+        onClick={() => void navigator.share?.({ title: me?.nickname, url: webUrl(`/app/u/${me?.publicId}`) }).catch(() => {})}
+        className="grid h-9 w-9 place-items-center rounded-full border border-white/40 bg-black/30 text-white backdrop-blur-md"
+        aria-label="share"
+      >
+        <Share2 className="h-4 w-4" />
+      </motion.button>
+      <motion.button
+        type="button"
+        whileTap={{ scale: 0.9 }}
+        onClick={() => navigate('/app/settings')}
+        className="grid h-9 w-9 place-items-center rounded-full border border-white/40 bg-black/30 text-white backdrop-blur-md"
+        aria-label="settings"
+      >
+        <SettingsIcon className="h-4 w-4" />
+      </motion.button>
+    </>
+  );
 
   return (
     <div className="mx-auto w-full max-w-[480px] pb-6">
-      <div className="flex items-center justify-between px-4 pt-[calc(env(safe-area-inset-top)+14px)] pb-1">
-        <p className="text-[11px] font-semibold text-muted">VoicePlay</p>
-        <div className="flex gap-2">
-          <motion.button whileTap={{ scale: 0.9 }} onClick={() => void navigator.share?.({ title: me?.nickname, url: webUrl(`/app/u/${me?.publicId}`) }).catch(() => {})} className="grid h-9 w-9 place-items-center rounded-full bg-night/80 border border-white/8" aria-label="share"><Share2 className="h-4 w-4" /></motion.button>
-          <motion.button whileTap={{ scale: 0.9 }} onClick={() => navigate('/app/settings')} className="grid h-9 w-9 place-items-center rounded-full bg-night/80 border border-white/8" aria-label="settings"><SettingsIcon className="h-4 w-4" /></motion.button>
-        </div>
-      </div>
-
       {me ? (
         <ProfileHeader
           user={me}
+          overlayActions={shareSettings}
           actions={
             <Button size="sm" variant="soft" onClick={() => navigate('/app/profile/edit')} icon={<Pencil className="h-3.5 w-3.5" />}>
               {t('profile.edit')}
@@ -224,25 +285,85 @@ export function ProfilePage() {
           }
         />
       ) : (
-        <Skeleton className="mx-4 mt-2 h-[300px]" />
+        <Skeleton className="mx-4 mt-4 h-[280px] rounded-[28px]" />
       )}
       {profile && <StatsRow user={profile} onNavigate={(p) => navigate(p)} />}
 
+      {/* Highlighted Wallet & VIP cards */}
+      <div className="mt-4 grid grid-cols-2 gap-3 px-4">
+        <motion.button
+          type="button"
+          whileTap={{ scale: 0.97 }}
+          onClick={() => navigate('/app/wallet')}
+          className="flex flex-col justify-between rounded-[22px] border border-gold/30 p-3.5 text-start shadow-card"
+          style={{ background: 'linear-gradient(135deg, #fff9e8 0%, #f9e6b8 100%)' }}
+        >
+          <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-[#e2b765] to-[#b98a3c] text-white shadow-sm">
+            <Wallet className="h-4.5 w-4.5" />
+          </span>
+          <div className="mt-3">
+            <p className="text-[11px] font-bold text-[#8a6523]">{t('profile.wallet')}</p>
+            <p className="mt-0.5 truncate text-[15px] font-black text-ink tabular">
+              {(me?.coins ?? 0).toLocaleString('en-US')}
+            </p>
+            <p className="text-[10px] font-semibold text-muted tabular">
+              {(me?.gems ?? 0).toLocaleString('en-US')} {t('common.gems', { defaultValue: 'gems' })}
+            </p>
+          </div>
+        </motion.button>
+
+        <motion.button
+          type="button"
+          whileTap={{ scale: 0.97 }}
+          onClick={() => navigate('/app/vip')}
+          className="flex flex-col justify-between rounded-[22px] border border-brand/25 p-3.5 text-start shadow-card"
+          style={{ background: 'linear-gradient(135deg, #f8f1e7 0%, #ebd6bd 100%)' }}
+        >
+          <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-brand to-violet text-white shadow-sm">
+            <Crown className="h-4.5 w-4.5" />
+          </span>
+          <div className="mt-3">
+            <p className="text-[11px] font-bold text-brand">{t('profile.vip')}</p>
+            <p className="mt-0.5 truncate text-[15px] font-black text-ink">
+              {me?.vip ? `VIP ${me.vip.level}` : t('vip.notMember')}
+            </p>
+            <p className="text-[10px] font-semibold text-muted">{t('common.seeAll')} →</p>
+          </div>
+        </motion.button>
+      </div>
+
+      {/* Achievements */}
       <section className="mt-5 px-4">
-        <div className="mb-2 flex items-center justify-between">
-          <h3 className="text-[15px] font-extrabold">{t('profile.achievements')}</h3>
-          <button onClick={() => navigate('/app/rewards')} className="text-[12px] font-semibold text-violet">{t('common.seeAll')}</button>
+        <div className="mb-2.5 flex items-center justify-between">
+          <h3 className="flex items-center gap-1.5 text-[15px] font-extrabold">
+            <Trophy className="h-4 w-4 text-gold" />
+            {t('profile.achievements')}
+          </h3>
+          <button type="button" onClick={() => navigate('/app/rewards')} className="text-[12px] font-bold text-brand">{t('common.seeAll')}</button>
         </div>
-        <div className="hide-scrollbar-x flex gap-2">
+        <div className="hide-scrollbar-x -mx-4 flex gap-2.5 px-4">
           {unlocked.slice(0, 10).map((a, i) => (
-            <motion.button key={a.key} initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.04 }} whileTap={{ scale: 0.94 }} onClick={() => navigate('/app/rewards')} className="flex w-[88px] shrink-0 flex-col items-center gap-1 rounded-2xl border border-gold/30 bg-gradient-to-b from-gold/15 to-transparent p-2.5">
-              <span className="text-[28px]">{a.icon ?? '🏆'}</span>
-              <span className="w-full truncate text-center text-[11px] font-bold">{a.name}</span>
+            <motion.button
+              key={a.key}
+              type="button"
+              initial={{ opacity: 0, scale: 0.85 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ delay: i * 0.04 }}
+              whileTap={{ scale: 0.94 }}
+              onClick={() => navigate('/app/rewards')}
+              className="flex w-[92px] shrink-0 flex-col items-center gap-1.5 rounded-[20px] border border-gold/30 bg-gradient-to-b from-[#fff8e6] to-card p-3 shadow-card"
+            >
+              <span className="grid h-11 w-11 place-items-center rounded-2xl bg-gold/15 text-[24px]">{a.icon ?? '🏆'}</span>
+              <span className="w-full truncate text-center text-[11px] font-bold text-ink">{a.name}</span>
             </motion.button>
           ))}
-          <button onClick={() => navigate('/app/rewards')} className="flex w-[88px] shrink-0 flex-col items-center justify-center gap-1 rounded-2xl border border-dashed border-line p-2.5 text-muted">
-            <Sparkles className="h-6 w-6" />
-            <span className="text-[11px] font-bold">{t('rewards.achievements')}</span>
+          <button
+            type="button"
+            onClick={() => navigate('/app/rewards')}
+            className="flex w-[92px] shrink-0 flex-col items-center justify-center gap-1.5 rounded-[20px] border border-dashed border-line bg-card/60 p-3 text-muted"
+          >
+            <Sparkles className="h-6 w-6 text-gold" />
+            <span className="text-[10.5px] font-bold">{t('rewards.achievements')}</span>
           </button>
         </div>
       </section>
@@ -250,19 +371,28 @@ export function ProfilePage() {
       <GiftsRow gifts={profile?.gifts ?? []} />
       <RoomsList rooms={rooms} emptyAction={<Button size="sm" onClick={() => navigate('/app/rooms')}>{t('rooms.create')}</Button>} />
 
+      {/* Account Centre */}
       <section className="mt-5 px-4">
-        <h3 className="mb-2 text-[15px] font-extrabold">{t('profile.account')}</h3>
-        <CardSurface className="rounded-[22px] border border-line/60 bg-card/80 p-2">
+        <h3 className="mb-2.5 text-[15px] font-extrabold">{t('profile.account')}</h3>
+        <div className="overflow-hidden rounded-[22px] border border-line bg-card shadow-card">
           {centre.map((c, i) => (
-            <button key={c.label} onClick={() => navigate(c.path)} className={cn('flex w-full items-center gap-3 rounded-xl px-3 py-3 text-start transition hover:bg-white/4 active:scale-[0.99]', i > 0 && 'border-t border-white/5')}>
-              <span className="grid h-9 w-9 place-items-center rounded-xl" style={{ background: `${c.color}22`, color: c.color }}>{c.icon}</span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[14px] font-bold">{c.label}</span>
-                {c.value && <span className="block truncate text-[11px] text-muted">{c.value}</span>}
+            <button
+              key={c.label}
+              type="button"
+              onClick={() => navigate(c.path)}
+              className={cn(
+                'flex w-full items-center gap-3 px-3.5 py-3 text-start transition-colors hover:bg-night/70 active:bg-night',
+                i > 0 && 'border-t border-line/80',
+              )}
+            >
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl" style={{ background: `${c.color}1c`, color: c.color }}>
+                {c.icon}
               </span>
+              <span className="min-w-0 flex-1 text-[14px] font-bold text-ink">{c.label}</span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-muted rtl:rotate-180" />
             </button>
           ))}
-        </CardSurface>
+        </div>
       </section>
     </div>
   );
@@ -299,12 +429,12 @@ export function UserProfilePage() {
         title=""
         onBack={() => navigate(-1)}
         rightSlot={
-          <button onClick={() => setMoreOpen(true)} className="grid h-10 w-10 place-items-center rounded-full bg-night/70 border border-white/5 backdrop-blur" aria-label="more">
+          <button onClick={() => setMoreOpen(true)} className="grid h-10 w-10 place-items-center rounded-full bg-night/70 border border-line backdrop-blur" aria-label="more">
             <MoreVertical className="h-5 w-5" />
           </button>
         }
       />
-      <ProfileHeader user={profile} guide3d={false} />
+      <ProfileHeader user={profile} />
       <StatsRow user={profile} onNavigate={(p) => navigate(p)} />
 
       {profile.lastSeenAt && !profile.isOnline && (

@@ -42,8 +42,8 @@ export const useGiftStore = create<GiftsState>((set, get) => ({
 }));
 
 export const TIER_COLORS: Record<string, { from: string; to: string; glow: string }> = {
-  common: { from: '#B66AFF', to: '#5269D9', glow: '#923BFF' },
-  rare: { from: '#27D8E8', to: '#5269D9', glow: '#27D8E8' },
-  epic: { from: '#B66AFF', to: '#F06472', glow: '#F06472' },
+  common: { from: '#b5854f', to: '#5269D9', glow: '#8c6239' },
+  rare: { from: '#2f8a83', to: '#5269D9', glow: '#2f8a83' },
+  epic: { from: '#b5854f', to: '#F06472', glow: '#F06472' },
   legendary: { from: '#FFE29A', to: '#D8AD55', glow: '#F5C45E' },
 };

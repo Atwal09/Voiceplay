@@ -149,7 +149,7 @@ const createSchema = z.object({
   coverUrl: z.string().max(400).optional(),
   backgroundKey: z.enum(BACKGROUNDS).optional(),
   maxMics: z.number().int().min(MIN_ROOM_MICS).max(5000).optional(),
-  capacity: z.number().int().min(2).max(5000).optional(),
+  capacity: z.number().int().min(10, 'Max listeners must be at least 10').max(30, 'Max listeners must be at most 30').optional(),
   announcement: z.string().trim().max(160).optional(),
 });
 

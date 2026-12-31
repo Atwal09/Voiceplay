@@ -12,7 +12,7 @@ import { Sheet, Dialog } from '@/components/ui/Overlays';
 import { Input, Field } from '@/components/ui/Input';
 import { Chip, CenterSpinner, EmptyState, Segmented, Skeleton } from '@/components/ui/Primitives';
 import { CoverArt } from '@/components/art/Artwork';
-import { RoomCoverArtwork, roomCoverPresetKey } from '@/components/rooms/RoomVisuals';
+import { RoomCoverPhoto, roomCoverKey } from '@/components/rooms/RoomVisuals';
 import { GiftSheet } from '@/components/gifts/GiftSheet';
 import { CreateRoomSheet } from './CreateRoomSheet';
 import { PageHeader } from '@/components/ui/Primitives';
@@ -32,25 +32,26 @@ import type { PublicUser, Room, RoomMessage as RoomMessageT, Seat as SeatT } fro
 
 /* ------------------------------ background ------------------------------ */
 const BG: Record<string, { base: string; a: string; b: string }> = {
-  aurora: { base: '#0F1A2E', a: '#27D8E8', b: '#923BFF' },
-  nebula: { base: '#0F0A22', a: '#923BFF', b: '#5269D9' },
+  aurora: { base: '#0F1A2E', a: '#2f8a83', b: '#8c6239' },
+  nebula: { base: '#0F0A22', a: '#8c6239', b: '#5269D9' },
   sunset: { base: '#2A1240', a: '#F06472', b: '#F5C45E' },
-  forest: { base: '#0B2216', a: '#39C98A', b: '#27D8E8' },
-  ocean: { base: '#0E1A3A', a: '#27D8E8', b: '#5269D9' },
+  forest: { base: '#0B2216', a: '#39C98A', b: '#2f8a83' },
+  ocean: { base: '#0E1A3A', a: '#2f8a83', b: '#5269D9' },
   gold: { base: '#2A1A0A', a: '#F5C45E', b: '#D8AD55' },
 };
 
-function RoomBackground({ backgroundKey, coverUrl }: { backgroundKey: string | null; coverUrl: string | null }) {
+function RoomBackground({ backgroundKey, coverUrl, categorySlug }: { backgroundKey: string | null; coverUrl: string | null; categorySlug?: string | null }) {
   const bg = BG[backgroundKey ?? 'nebula'] ?? BG.nebula;
   const cover = imageUrl(coverUrl);
-  const coverPreset = roomCoverPresetKey(coverUrl);
+  const coverKey = roomCoverKey(coverUrl, categorySlug);
   return (
     // -z-10 keeps the backdrop behind non-positioned content once entrance animations settle.
     <div className="absolute inset-0 -z-10 overflow-hidden" style={{ background: bg.base }}>
       <div className="absolute inset-0" style={{ background: `radial-gradient(60% 40% at 20% 10%, ${bg.a}55, transparent 60%), radial-gradient(50% 40% at 85% 30%, ${bg.b}55, transparent 60%)` }} />
       <div className="aurora-layer opacity-40" />
-      {cover && <img src={cover} alt="" className="absolute inset-x-0 top-0 h-[38%] w-full object-cover opacity-40" style={{ maskImage: 'linear-gradient(to bottom, #000, transparent)', WebkitMaskImage: 'linear-gradient(to bottom, #000, transparent)' }} />}
-      {!cover && coverPreset && <RoomCoverArtwork presetKey={coverPreset} className="absolute inset-x-0 top-0 h-[38%] w-full opacity-40" />}
+      <div className="absolute inset-x-0 top-0 h-[38%] opacity-45" style={{ maskImage: 'linear-gradient(to bottom, #000, transparent)', WebkitMaskImage: 'linear-gradient(to bottom, #000, transparent)' }}>
+        {cover ? <img src={cover} alt="" className="h-full w-full object-cover" /> : <RoomCoverPhoto presetKey={coverKey} />}
+      </div>
       <div className="absolute inset-0 bg-gradient-to-b from-midnight/50 via-midnight/70 to-midnight/95" />
       <div className="absolute inset-0 bg-grid opacity-50 [mask-image:linear-gradient(to_bottom,#000,transparent_70%)]" />
     </div>
@@ -63,8 +64,8 @@ function SeatView({ seat, isMod, isMe, speaking, onClick }: { seat: SeatT; isMod
   const u = seat.user;
   if (!u) {
     return (
-      <motion.button whileTap={{ scale: 0.94 }} onClick={onClick} className={cn('flex h-[92px] flex-col items-center justify-center gap-1 rounded-2xl border border-dashed transition', seat.locked ? 'border-gold/40 bg-gold/5' : 'border-white/12 bg-white/3 hover:bg-white/6')}>
-        {seat.locked ? <Lock className="h-5 w-5 text-gold" /> : <div className="relative grid h-11 w-11 place-items-center rounded-full border border-white/15 bg-night/80 text-muted"><Mic className="h-5 w-5" /><span className="absolute -bottom-1 -end-1 grid h-4 w-4 place-items-center rounded-full bg-aqua text-[10px] font-black text-midnight">+</span></div>}
+      <motion.button whileTap={{ scale: 0.94 }} onClick={onClick} className={cn('flex h-[92px] flex-col items-center justify-center gap-1 rounded-2xl border border-dashed transition', seat.locked ? 'border-gold/40 bg-gold/5' : 'border-line bg-white/3 hover:bg-white/6')}>
+        {seat.locked ? <Lock className="h-5 w-5 text-gold" /> : <div className="relative grid h-11 w-11 place-items-center rounded-full border border-line bg-night/80 text-muted"><Mic className="h-5 w-5" /><span className="absolute -bottom-1 -end-1 grid h-4 w-4 place-items-center rounded-full bg-aqua text-[10px] font-black text-midnight">+</span></div>}
         <span className="text-[10px] font-semibold text-muted">{seat.locked ? t('room.lockedSeat') : isMod ? t('room.emptySeat') : t('room.tapToRequest')}</span>
       </motion.button>
     );
@@ -126,7 +127,7 @@ function EntryBanner() {
   const vip = entry.kind === 'vip';
   return (
     <motion.div initial={{ y: -60, opacity: 0, scale: 0.9 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: -40, opacity: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 22 }} className="pointer-events-none absolute inset-x-0 top-[calc(env(safe-area-inset-top)+64px)] z-40 flex justify-center px-6">
-      <div className={cn('relative flex items-center gap-3 overflow-hidden rounded-2xl border px-4 py-2 backdrop-blur-xl', vip ? 'border-gold/60 bg-[#2a2140]/90 shadow-glow-gold' : 'border-aqua/50 bg-[#14202e]/90')} >
+      <div className={cn('relative flex items-center gap-3 overflow-hidden rounded-2xl border px-4 py-2 backdrop-blur-xl', vip ? 'border-gold/60 bg-white/90 shadow-glow-gold' : 'border-aqua/50 bg-[#14202e]/90')} >
         <div className={cn('absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-current to-transparent', vip ? 'text-gold' : 'text-aqua')} />
         <AnimatePresence>
           {vip && [0, 1, 2, 3, 4].map((i) => (
@@ -170,6 +171,7 @@ export function RoomScreen() {
   useKeepAwake(stage === 'live');
   const [password, setPassword] = useState('');
   const [passwordOpen, setPasswordOpen] = useState(false);
+  const [roomFullOpen, setRoomFullOpen] = useState(false);
   const [chatText, setChatText] = useState('');
   const [showChat, setShowChat] = useState(false);
   const [sheet, setSheet] = useState<'members' | 'requests' | 'more' | 'gift' | 'edit' | null>(null);
@@ -219,9 +221,12 @@ export function RoomScreen() {
       setStage('preview');
       setPasswordOpen(true);
       toast({ kind: 'error', title: t('rooms.wrongPassword') });
+    } else if (res.error === 'room_full') {
+      setStage('preview');
+      setRoomFullOpen(true);
     } else {
       setStage('preview');
-      toast({ kind: 'error', title: t(`errors.${res.error === 'room_full' ? 'server' : 'unknown'}`) });
+      toast({ kind: 'error', title: t('errors.unknown') });
     }
   };
 
@@ -313,14 +318,14 @@ export function RoomScreen() {
     const onMic = (p?.seats ?? []).map((s) => s.user).filter((u): u is PublicUser => !!u);
     return (
       <div className="absolute inset-0">
-        <RoomBackground backgroundKey={p?.backgroundKey ?? 'nebula'} coverUrl={p?.coverUrl ?? null} />
+        <RoomBackground backgroundKey={p?.backgroundKey ?? 'nebula'} coverUrl={p?.coverUrl ?? null} categorySlug={p?.category?.slug} />
         <PageHeader transparent title="" onBack={() => navigate(-1)} />
         {!p ? (
           <CenterSpinner className="h-[70%]" />
         ) : (
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 200, damping: 24 }} className="relative z-10 flex h-[calc(100%-70px)] flex-col items-center justify-center px-6 text-center">
-            <div className="relative h-[150px] w-full max-w-[300px] overflow-hidden rounded-[24px] border border-white/10 shadow-card">
-              {imageUrl(p.coverUrl) ? <img src={imageUrl(p.coverUrl)!} alt="" className="h-full w-full object-cover" /> : <CoverArt backgroundKey={p.backgroundKey} className="h-full w-full" />}
+            <div className="relative h-[150px] w-full max-w-[300px] overflow-hidden rounded-[24px] border border-line shadow-card">
+              {imageUrl(p.coverUrl) ? <img src={imageUrl(p.coverUrl)!} alt="" className="h-full w-full object-cover" /> : <RoomCoverPhoto presetKey={roomCoverKey(p.coverUrl, p.category?.slug)} />}
               <div className="absolute inset-0 bg-gradient-to-t from-midnight/70 to-transparent" />
               {p.isLive && <span className="absolute start-3 top-3 rounded-md bg-danger px-1.5 py-0.5 text-[10px] font-black text-white">{t('common.live')}</span>}
               {p.isPrivate && <span className="absolute end-3 top-3 grid h-7 w-7 place-items-center rounded-full bg-night/80"><Lock className="h-3.5 w-3.5 text-gold" /></span>}
@@ -334,7 +339,7 @@ export function RoomScreen() {
                 <p className="text-[11px] text-muted">{p.category?.name ?? t('rooms.title')}</p>
               </div>
               <Chip className="ms-2">{t('common.listeners', { count: p.listenerCount })}</Chip>
-              <Chip color="#27D8E8">{p.seatsOccupied}/{p.maxMics} 🎙</Chip>
+              <Chip color="#2f8a83">{p.seatsOccupied}/{p.maxMics} 🎙</Chip>
             </div>
             {onMic.length > 0 && (
               <div className="mt-4 flex items-center gap-3 rounded-full border border-line/60 bg-night/60 py-1.5 ps-2 pe-4">
@@ -362,6 +367,12 @@ export function RoomScreen() {
             <Button full onClick={() => { setPasswordOpen(false); void doJoin(password); }}>{t('common.join')}</Button>
           </div>
         </Dialog>
+        <Dialog open={roomFullOpen} onClose={() => setRoomFullOpen(false)} title={t('rooms.roomFullTitle')}>
+          <p className="text-[14px] text-muted">{t('rooms.roomFullMessage')}</p>
+          <div className="mt-4">
+            <Button full onClick={() => setRoomFullOpen(false)}>{t('common.ok', { defaultValue: 'OK' })}</Button>
+          </div>
+        </Dialog>
       </div>
     );
   }
@@ -374,7 +385,7 @@ export function RoomScreen() {
 
       {/* header */}
       <header className="relative z-20 flex items-center gap-2 px-3 pt-[calc(env(safe-area-inset-top)+10px)] pb-2">
-        <motion.button whileTap={{ scale: 0.9 }} onClick={() => navigate('/app/rooms')} className="grid h-10 w-10 place-items-center rounded-full bg-night/70 border border-white/5 text-ink backdrop-blur" aria-label="back">
+        <motion.button whileTap={{ scale: 0.9 }} onClick={() => navigate('/app/rooms')} className="grid h-10 w-10 place-items-center rounded-full bg-night/70 border border-line text-ink backdrop-blur" aria-label="back">
           <ChevronUp className="h-5 w-5 rotate-90 rtl:-rotate-90" />
         </motion.button>
         <div className="min-w-0 flex-1">
@@ -385,11 +396,11 @@ export function RoomScreen() {
           <div className="flex items-center gap-2 text-[11px] text-muted">
             <span className="flex items-center gap-1"><Users className="h-3 w-3" />{info?.listenerCount ?? 0}</span>
             <span className="flex items-center gap-1 text-aqua"><Mic className="h-3 w-3" />{seats.filter((s) => s.user).length}/{seats.length}</span>
-            {isMod && <Chip color={room.role === 'owner' ? '#F5C45E' : '#27D8E8'}>{room.role === 'owner' ? t('common.owner') : t('common.moderator')}</Chip>}
+            {isMod && <Chip color={room.role === 'owner' ? '#F5C45E' : '#2f8a83'}>{room.role === 'owner' ? t('common.owner') : t('common.moderator')}</Chip>}
           </div>
         </div>
-        <motion.button whileTap={{ scale: 0.9 }} onClick={() => void copyInvite()} className="grid h-10 w-10 place-items-center rounded-full bg-night/70 border border-white/5 backdrop-blur"><Share2 className="h-4 w-4" /></motion.button>
-        <motion.button whileTap={{ scale: 0.9 }} onClick={() => setSheet('more')} className="grid h-10 w-10 place-items-center rounded-full bg-night/70 border border-white/5 backdrop-blur"><Settings className="h-4 w-4" /></motion.button>
+        <motion.button whileTap={{ scale: 0.9 }} onClick={() => void copyInvite()} className="grid h-10 w-10 place-items-center rounded-full bg-night/70 border border-line backdrop-blur"><Share2 className="h-4 w-4" /></motion.button>
+        <motion.button whileTap={{ scale: 0.9 }} onClick={() => setSheet('more')} className="grid h-10 w-10 place-items-center rounded-full bg-night/70 border border-line backdrop-blur"><Settings className="h-4 w-4" /></motion.button>
       </header>
 
       {/* announcement */}
@@ -453,7 +464,7 @@ export function RoomScreen() {
       </AnimatePresence>
 
       {/* bottom bar */}
-      <div className="relative z-20 border-t border-white/5 bg-night/85 px-3 pt-2 pb-[calc(env(safe-area-inset-bottom)+12px)] backdrop-blur-xl">
+      <div className="relative z-20 border-t border-line bg-night/85 px-3 pt-2 pb-[calc(env(safe-area-inset-bottom)+12px)] backdrop-blur-xl">
         <div className="flex items-center gap-2">
           <button onClick={() => setSheet('members')} className="relative grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-card-2 text-ink">
             <Users className="h-5 w-5" />

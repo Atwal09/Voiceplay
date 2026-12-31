@@ -56,7 +56,7 @@ export function Sheet({ open, onClose, title, subtitle, children, className, rig
     <AnimatePresence>
       {open && (
         <motion.div className="absolute inset-0 z-50 flex flex-col justify-end" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
-          <motion.div className="absolute inset-0 bg-[#07050d]/70 backdrop-blur-[3px]" onClick={onClose} />
+          <motion.div className="absolute inset-0 bg-[#3e3220]/45 backdrop-blur-[3px]" onClick={onClose} />
           <motion.div
             drag="y"
             dragControls={controls}
@@ -83,7 +83,7 @@ export function Sheet({ open, onClose, title, subtitle, children, className, rig
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   {rightSlot}
-                  <button onClick={onClose} className="grid h-9 w-9 place-items-center rounded-full bg-white/5 text-muted hover:text-ink" aria-label="close">
+                  <button onClick={onClose} className="grid h-9 w-9 place-items-center rounded-full bg-card-2 text-muted hover:text-ink" aria-label="close">
                     <X className="h-4 w-4" />
                   </button>
                 </div>
@@ -112,7 +112,7 @@ export function Dialog({ open, onClose, title, children, className }: DialogProp
     <AnimatePresence>
       {open && (
         <motion.div className="absolute inset-0 z-[60] grid place-items-center p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-          <motion.div className="absolute inset-0 bg-[#07050d]/75 backdrop-blur-sm" onClick={onClose} />
+          <motion.div className="absolute inset-0 bg-[#3e3220]/48 backdrop-blur-sm" onClick={onClose} />
           <motion.div
             initial={{ scale: 0.85, y: 20, opacity: 0 }}
             animate={{ scale: 1, y: 0, opacity: 1 }}

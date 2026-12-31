@@ -38,7 +38,7 @@ export function MiniRoomPlayer() {
         transition={{ type: 'spring', stiffness: 380, damping: 28 }}
         className="absolute inset-x-0 bottom-[92px] z-40 flex justify-center px-4"
       >
-        <motion.div className="flex w-[min(92%,400px)] items-center gap-1 rounded-full border border-brand/40 bg-[#1d1633]/92 py-1.5 ps-1.5 pe-1.5 shadow-[0_16px_40px_-14px_rgba(146,59,255,0.7)] backdrop-blur-xl">
+        <motion.div className="flex w-[min(92%,400px)] items-center gap-1 rounded-full border border-brand/40 bg-white/92 py-1.5 ps-1.5 pe-1.5 shadow-[0_16px_40px_-14px_rgba(140,98,57,0.5)] backdrop-blur-xl">
           <motion.button
             onClick={() => navigate(`/app/room/${roomId}`)}
             whileTap={{ scale: 0.97 }}
@@ -68,7 +68,7 @@ export function MiniRoomPlayer() {
                   <Avatar key={s.index} src={s.user!.avatarUrl} name={s.user!.nickname} size={22} speaking={!!speaking[s.user!.id]} className="ring-2 ring-night" />
                 ))}
               </div>
-              <span className="grid h-8 w-8 place-items-center rounded-full bg-white/8 text-ink">
+              <span className="grid h-8 w-8 place-items-center rounded-full bg-card-2 text-ink">
                 <ChevronUp className="h-4 w-4" />
               </span>
             </div>
@@ -76,7 +76,7 @@ export function MiniRoomPlayer() {
           <motion.button
             onClick={() => void leave()}
             whileTap={{ scale: 0.9 }}
-            className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-muted active:bg-white/10"
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-muted active:bg-card-2"
             aria-label={t('room.leaveRoom')}
           >
             <X className="h-3.5 w-3.5" />

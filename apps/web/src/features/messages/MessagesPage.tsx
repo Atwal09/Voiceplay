@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'motion/react';
 import { useTranslation } from 'react-i18next';
-import { Send, Gift, UserPlus, MoreVertical, ArrowUp, Mic2 } from 'lucide-react';
+import { Send, Gift, SquarePen, Search, X, MoreVertical, ArrowUp, Mic2, CheckCircle2, Sparkles } from 'lucide-react';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { PageHeader, EmptyState, Skeleton, Chip } from '@/components/ui/Primitives';
@@ -23,90 +23,199 @@ export function MessagesPage() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [tab, setTab] = useState<'all' | 'unread' | 'requests' | 'online'>('all');
+  const [search, setSearch] = useState('');
   const [pickerOpen, setPickerOpen] = useState(false);
 
   const { data: conversations, isLoading } = useQuery({
     queryKey: ['conversations'],
     queryFn: () => get<Conversation[]>('/conversations'),
   });
+  const { data: friends } = useQuery({
+    queryKey: ['friends'],
+    queryFn: () => get<PublicUser[]>('/users/friends'),
+  });
+  const { data: suggested } = useQuery({
+    queryKey: ['suggest'],
+    queryFn: () => get<PublicUser[]>('/users/suggest'),
+  });
 
   useSocketEvent<DirectMessage>('dm:new', () => void qc.invalidateQueries({ queryKey: ['conversations'] }));
 
+  const openChat = (userId: string) => {
+    void post<{ id: string }>('/conversations/open', { userId }).then((r) => {
+      void qc.invalidateQueries({ queryKey: ['conversations'] });
+      navigate(`/app/messages/${r.id}`);
+    });
+  };
+
+  const quickPeople = useMemo(() => {
+    const seen = new Set<string>();
+    const combined: PublicUser[] = [];
+    for (const u of [...(friends ?? []), ...(suggested ?? [])]) {
+      if (seen.has(u.id)) continue;
+      seen.add(u.id);
+      combined.push(u);
+    }
+    return combined.slice(0, 10);
+  }, [friends, suggested]);
+
   const list = useMemo(() => {
-    const all = conversations ?? [];
-    if (tab === 'unread') return all.filter((c) => c.unread > 0);
-    if (tab === 'requests') return all.filter((c) => c.isRequest);
-    if (tab === 'online') return all.filter((c) => c.user.isOnline);
+    let all = conversations ?? [];
+    if (tab === 'unread') all = all.filter((c) => c.unread > 0);
+    else if (tab === 'requests') all = all.filter((c) => c.isRequest);
+    else if (tab === 'online') all = all.filter((c) => c.user.isOnline);
+    const q = search.trim().toLowerCase();
+    if (q) {
+      all = all.filter((c) =>
+        c.user.nickname.toLowerCase().includes(q) ||
+        (c.lastMessage?.content ?? '').toLowerCase().includes(q),
+      );
+    }
     return all;
-  }, [conversations, tab]);
+  }, [conversations, tab, search]);
 
   const requests = (conversations ?? []).filter((c) => c.isRequest).length;
   const unread = (conversations ?? []).reduce((s, c) => s + c.unread, 0);
 
   return (
     <div className="mx-auto w-full max-w-[480px] px-4 pb-6 pt-[calc(env(safe-area-inset-top)+14px)]">
-      <header className="flex items-center justify-between">
+      <header className="flex items-center justify-between gap-3">
         <div>
-          <p className="text-[11px] font-semibold text-muted">VoicePlay</p>
+          <p className="text-[11px] font-semibold text-muted">
+            {unread > 0 ? `${unread} ${t('messages.unread').toLowerCase()}` : 'VoicePlay'}
+          </p>
           <h1 className="text-[24px] font-black leading-tight">{t('nav.messages')}</h1>
         </div>
-        <Button size="sm" variant="secondary" onClick={() => setPickerOpen(true)} icon={<UserPlus className="h-4 w-4" />}>
-          {t('profile.message')}
-        </Button>
+        <motion.button
+          type="button"
+          whileTap={{ scale: 0.92 }}
+          onClick={() => setPickerOpen(true)}
+          aria-label={t('profile.message')}
+          className="grid h-10 w-10 place-items-center rounded-2xl bg-gradient-to-br from-brand to-violet text-white shadow-glow-brand"
+        >
+          <SquarePen className="h-[18px] w-[18px]" />
+        </motion.button>
       </header>
 
+      {/* Search bar */}
+      <div className="relative mt-4">
+        <Search className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder={t('messages.searchPlaceholder')}
+          className="h-11 w-full rounded-2xl border border-line bg-card pe-9 ps-10 text-[13px] text-ink shadow-card outline-none placeholder:text-muted/60 focus:border-brand focus:ring-4 focus:ring-brand/15"
+        />
+        {search && (
+          <button
+            type="button"
+            onClick={() => setSearch('')}
+            aria-label="Clear search"
+            className="absolute end-3 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-muted hover:bg-card-2 hover:text-ink"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        )}
+      </div>
+
+      {/* Quick chat strip */}
+      {quickPeople.length > 0 && (
+        <div className="mt-4">
+          <div className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted">
+            <Sparkles className="h-3.5 w-3.5 text-gold" />
+            {friends?.length ? t('messages.friends') : t('home.people')}
+          </div>
+          <div className="hide-scrollbar-x -mx-4 flex gap-3 px-4">
+            {quickPeople.map((u) => (
+              <motion.button
+                key={u.id}
+                type="button"
+                whileTap={{ scale: 0.94 }}
+                onClick={() => openChat(u.id)}
+                className="flex w-[62px] shrink-0 flex-col items-center gap-1.5"
+              >
+                <div className="rounded-full p-[2px] ring-2 ring-brand/20">
+                  <Avatar src={u.avatarUrl} name={u.nickname} size={46} online={u.isOnline} vipLevel={u.vipLevel} />
+                </div>
+                <span className="w-full truncate text-center text-[10px] font-semibold text-ink/85">{u.nickname}</span>
+              </motion.button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Filter pills */}
       <div className="hide-scrollbar-x mt-4 flex gap-2">
         {(
           [
             { value: 'all', label: t('messages.all') },
             { value: 'unread', label: t('messages.unread'), badge: unread },
             { value: 'requests', label: t('messages.requests'), badge: requests },
-            { value: 'online', label: t('messages.friends') },
+            { value: 'online', label: t('common.online') },
           ] as const
         ).map((tb) => (
           <button
             key={tb.value}
+            type="button"
             onClick={() => setTab(tb.value)}
             className={cn(
-              'relative flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-4 text-[13px] font-semibold transition',
-              tab === tb.value ? 'border-transparent text-white' : 'border-line bg-night/60 text-muted',
+              'relative flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-4 text-[12px] font-bold transition',
+              tab === tb.value ? 'border-transparent text-white shadow-glow-brand' : 'border-line bg-card text-muted hover:text-ink',
             )}
           >
             {tab === tb.value && <motion.span layoutId="msg-tab" className="absolute inset-0 rounded-full bg-gradient-to-r from-brand to-violet" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
             <span className="relative">{tb.label}</span>
-            {'badge' in tb && tb.badge ? <span className="relative grid h-4 min-w-4 place-items-center rounded-full bg-gold px-1 text-[10px] font-bold text-[#2a1d05]">{tb.badge}</span> : null}
+            {'badge' in tb && tb.badge ? (
+              <span className={cn('relative grid h-4 min-w-4 place-items-center rounded-full px-1 text-[10px] font-bold', tab === tb.value ? 'bg-white text-brand' : 'bg-gold text-[#2a1d05]')}>
+                {tb.badge}
+              </span>
+            ) : null}
           </button>
         ))}
       </div>
 
-      <div className="mt-4 flex flex-col gap-1.5">
+      {/* Conversation list */}
+      <div className="mt-4 flex flex-col gap-2">
         {isLoading
-          ? Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-[68px] rounded-2xl" />)
+          ? Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-[74px] rounded-2xl" />)
           : list.map((c, i) => (
               <motion.button
                 key={c.id}
+                type="button"
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.03 }}
-                whileTap={{ scale: 0.98 }}
-                onClick={() => {
-                  navigate(`/app/messages/${c.id}`);
-                }}
-                className="flex w-full items-center gap-3 rounded-2xl border border-transparent px-2 py-2 text-start hover:bg-white/4"
+                whileTap={{ scale: 0.985 }}
+                onClick={() => navigate(`/app/messages/${c.id}`)}
+                className={cn(
+                  'flex w-full items-center gap-3 rounded-2xl border p-3 text-start shadow-card transition-colors',
+                  c.unread > 0
+                    ? 'border-brand/35 bg-gradient-to-r from-brand/8 via-card to-card'
+                    : 'border-line bg-card hover:bg-night/60',
+                )}
               >
                 <Avatar src={c.user.avatarUrl} name={c.user.nickname} size={48} online={c.user.isOnline} vipLevel={c.user.vipLevel} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <p className={cn('truncate text-[15px]', c.unread ? 'font-extrabold text-ink' : 'font-bold text-ink/85')}>{c.user.nickname}</p>
-                    {c.isRequest && <Chip color="#27D8E8">{t('messages.requestNote')}</Chip>}
+                    <p className={cn('truncate text-[14px] leading-tight', c.unread ? 'font-extrabold text-ink' : 'font-bold text-ink/90')}>{c.user.nickname}</p>
+                    {c.isRequest && <Chip color="#2f8a83">{t('messages.requestNote')}</Chip>}
                   </div>
-                  <p className={cn('truncate text-[12px]', c.unread ? 'font-semibold text-ink/80' : 'text-muted')}>
+                  <p className={cn('mt-1 truncate text-[12px] leading-snug', c.unread ? 'font-semibold text-ink/85' : 'text-muted')}>
                     {preview(c, t)}
                   </p>
                 </div>
-                <div className="flex flex-col items-end gap-1 self-stretch justify-center">
-                  <span className="text-[10px] text-muted">{timeAgo(c.lastMessageAt, useAppStore.getState().lang)}</span>
-                  {c.unread > 0 && !c.isRequest && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1.5 text-[10px] font-bold text-white">{c.unread}</span>}
+                <div className="flex shrink-0 flex-col items-end justify-center gap-1.5 self-stretch">
+                  <span className={cn('text-[10px] font-semibold tabular', c.unread > 0 ? 'text-brand' : 'text-muted')}>
+                    {timeAgo(c.lastMessageAt, useAppStore.getState().lang)}
+                  </span>
+                  {c.unread > 0 && !c.isRequest && (
+                    <span className="grid h-5 min-w-5 place-items-center rounded-full bg-gradient-to-r from-brand to-violet px-1.5 text-[10px] font-bold text-white shadow-sm">
+                      {c.unread > 99 ? '99+' : c.unread}
+                    </span>
+                  )}
+                  {c.unread === 0 && !c.isRequest && (
+                    <CheckCircle2 className="h-3.5 w-3.5 text-line" />
+                  )}
                   {c.isRequest && (
                     <span
                       onClick={(e) => {
@@ -114,7 +223,7 @@ export function MessagesPage() {
                         void del(`/conversations/${c.id}`);
                         void qc.invalidateQueries({ queryKey: ['conversations'] });
                       }}
-                      className="text-[10px] font-bold text-muted"
+                      className="rounded-full bg-card-2 px-2 py-0.5 text-[10px] font-bold text-muted hover:text-danger"
                     >
                       {t('messages.decline')}
                     </span>
@@ -123,13 +232,20 @@ export function MessagesPage() {
               </motion.button>
             ))}
         {!isLoading && list.length === 0 && (
-          <EmptyState icon={<Send className="h-8 w-8 text-violet" />} title={t('messages.empty')} hint={t('messages.emptyHint')} action={<Button size="sm" onClick={() => setPickerOpen(true)}>{t('profile.message')}</Button>} />
+          <EmptyState
+            icon={<Send className="h-8 w-8 text-violet" />}
+            title={t('messages.empty')}
+            hint={t('messages.emptyHint')}
+            action={<Button size="sm" onClick={() => setPickerOpen(true)} icon={<SquarePen className="h-4 w-4" />}>{t('profile.message')}</Button>}
+          />
         )}
       </div>
 
-      <UserPicker open={pickerOpen} onClose={() => setPickerOpen(false)} onPick={(id) => {
-        void post<{ id: string }>('/conversations/open', { userId: id }).then((r) => navigate(`/app/messages/${r.id}`));
-      }} />
+      <UserPicker
+        open={pickerOpen}
+        onClose={() => setPickerOpen(false)}
+        onPick={openChat}
+      />
     </div>
   );
 }
@@ -146,19 +262,54 @@ function UserPicker({ open, onClose, onPick }: { open: boolean; onClose: () => v
   const { t } = useTranslation();
   const [q, setQ] = useState('');
   const { data: friends } = useQuery({ queryKey: ['friends'], queryFn: () => get<PublicUser[]>('/users/friends'), enabled: open });
+  const { data: suggested } = useQuery({ queryKey: ['suggest'], queryFn: () => get<PublicUser[]>('/users/suggest'), enabled: open });
   const { data: results } = useQuery({ queryKey: ['user-search', q], queryFn: () => get<PublicUser[]>(`/users/search?q=${encodeURIComponent(q)}`), enabled: open && q.length >= 2 });
-  const list = q.length >= 2 ? results ?? [] : friends ?? [];
+
+  const list = useMemo(() => {
+    if (q.length >= 2) return results ?? [];
+    const seen = new Set<string>();
+    const combined: PublicUser[] = [];
+    for (const u of [...(friends ?? []), ...(suggested ?? [])]) {
+      if (seen.has(u.id)) continue;
+      seen.add(u.id);
+      combined.push(u);
+    }
+    return combined;
+  }, [q, results, friends, suggested]);
+
   return (
     <Sheet open={open} onClose={onClose} title={t('profile.message')}>
-      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('messages.searchPlaceholder')} className="mb-3 h-11 w-full rounded-2xl border border-line bg-night px-4 text-[14px] outline-none placeholder:text-muted/60 focus:border-brand" autoFocus />
-      <div className="flex flex-col gap-1">
+      <div className="relative mb-3">
+        <Search className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+        <input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder={t('messages.searchPlaceholder')}
+          className="h-11 w-full rounded-2xl border border-line bg-night pe-4 ps-10 text-[14px] outline-none placeholder:text-muted/60 focus:border-brand"
+          autoFocus
+        />
+      </div>
+      {q.length < 2 && list.length > 0 && (
+        <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-muted">
+          {friends?.length ? t('messages.friends') : t('home.people')}
+        </p>
+      )}
+      <div className="flex flex-col gap-1.5">
         {list.map((u) => (
-          <button key={u.id} onClick={() => { onPick(u.id); onClose(); setQ(''); }} className="flex items-center gap-3 rounded-xl px-1 py-1.5 text-start hover:bg-white/5">
-            <Avatar src={u.avatarUrl} name={u.nickname} size={40} online={u.isOnline} vipLevel={u.vipLevel} />
+          <button
+            key={u.id}
+            type="button"
+            onClick={() => { onPick(u.id); onClose(); setQ(''); }}
+            className="flex items-center gap-3 rounded-2xl border border-line/60 bg-card px-3 py-2 text-start shadow-sm transition hover:bg-night"
+          >
+            <Avatar src={u.avatarUrl} name={u.nickname} size={42} online={u.isOnline} vipLevel={u.vipLevel} />
             <div className="min-w-0 flex-1">
               <p className="truncate text-[14px] font-bold">{u.nickname}</p>
               <p className="truncate text-[11px] text-muted" dir="ltr">@{u.username}</p>
             </div>
+            <span className="rounded-full bg-brand/10 px-2.5 py-1 text-[11px] font-bold text-brand">
+              {t('profile.message')}
+            </span>
           </button>
         ))}
         {!list.length && <p className="py-4 text-center text-[13px] text-muted">{q.length >= 2 ? t('messages.pickEmpty') : t('messages.pickHint')}</p>}
@@ -293,7 +444,7 @@ export function ConversationScreen() {
           e.preventDefault();
           void send();
         }}
-        className="flex items-center gap-2 border-t border-white/5 bg-night/85 px-3 pt-2 pb-[calc(env(safe-area-inset-bottom)+12px)]"
+        className="flex items-center gap-2 border-t border-line bg-night/85 px-3 pt-2 pb-[calc(env(safe-area-inset-bottom)+12px)]"
       >
         <button type="button" onClick={() => setGiftOpen(true)} className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-gold to-gold-2 text-[#2a1d05]"><Gift className="h-5 w-5" /></button>
         <input

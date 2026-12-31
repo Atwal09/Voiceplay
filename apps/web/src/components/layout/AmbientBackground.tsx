@@ -38,7 +38,7 @@ function Coin({ position, speed, phase }: { position: [number, number, number]; 
   );
 }
 
-function Gem({ position, speed, phase, color = '#27D8E8' }: { position: [number, number, number]; speed: number; phase: number; color?: string }) {
+function Gem({ position, speed, phase, color = '#2f8a83' }: { position: [number, number, number]; speed: number; phase: number; color?: string }) {
   const ref = useRef<THREE.Mesh>(null);
   useFrame(({ clock }) => {
     if (!ref.current) return;
@@ -121,15 +121,15 @@ export function SplashScene({ children }: { children?: React.ReactNode }) {
       <SplashCamera />
       <ambientLight intensity={0.8} />
       <directionalLight position={[3, 6, 6]} intensity={1.9} />
-      <pointLight position={[-3, 3, 2]} intensity={1.6} color="#7957F5" />
-      <pointLight position={[3, 1, 3]} intensity={1.1} color="#27D8E8" />
+      <pointLight position={[-3, 3, 2]} intensity={1.6} color="#8c6239" />
+      <pointLight position={[3, 1, 3]} intensity={1.1} color="#2f8a83" />
       <mesh rotation-x={-Math.PI / 2} position-y={0.01}>
         <planeGeometry args={[6, 6]} />
         <meshBasicMaterial map={shadow} transparent opacity={0.7} depthWrite={false} />
       </mesh>
       <mesh rotation-x={-Math.PI / 2} position-y={0.02}>
         <ringGeometry args={[1.4, 2.6, 64]} />
-        <meshBasicMaterial color="#7957F5" transparent opacity={0.16} depthWrite={false} blending={THREE.AdditiveBlending} />
+        <meshBasicMaterial color="#8c6239" transparent opacity={0.16} depthWrite={false} blending={THREE.AdditiveBlending} />
       </mesh>
       <Orbiters />
       <Dust />

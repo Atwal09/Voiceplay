@@ -56,7 +56,7 @@ interface RowProps {
   last?: boolean;
 }
 
-function Row({ icon, iconColor = '#B66AFF', label, value, chip, onClick, trailing, last }: RowProps) {
+function Row({ icon, iconColor = '#b5854f', label, value, chip, onClick, trailing, last }: RowProps) {
   const inner = (
     <>
       {icon && (
@@ -72,9 +72,9 @@ function Row({ icon, iconColor = '#B66AFF', label, value, chip, onClick, trailin
       {trailing ?? (onClick && <ChevronRight className="h-4 w-4 shrink-0 text-muted rtl:rotate-180" />)}
     </>
   );
-  const cls = cn('flex w-full items-center gap-3 px-4 py-3 text-start', !last && 'border-b border-white/5');
+  const cls = cn('flex w-full items-center gap-3 px-4 py-3 text-start', !last && 'border-b border-line');
   return onClick ? (
-    <button onClick={onClick} className={cn(cls, 'transition active:bg-white/5')}>
+    <button onClick={onClick} className={cn(cls, 'transition active:bg-card-2')}>
       {inner}
     </button>
   ) : (
@@ -194,7 +194,7 @@ export default function SettingsPage() {
           />
           <Row
             icon={<Mail className="h-4 w-4" />}
-            iconColor="#27D8E8"
+            iconColor="#2f8a83"
             label={t('extra.email')}
             value={me?.email ?? '—'}
             chip={me?.email ? <Chip color={me.emailVerified ? '#39C98A' : '#F5C45E'}>{me.emailVerified ? t('extra.verified') : t('extra.notVerified')}</Chip> : undefined}
@@ -208,8 +208,8 @@ export default function SettingsPage() {
             chip={me?.phone ? <Chip color={me.phoneVerified ? '#39C98A' : '#F5C45E'}>{me.phoneVerified ? t('extra.verified') : t('extra.notVerified')}</Chip> : undefined}
             onClick={!me?.phoneVerified ? () => setPhoneOpen(true) : undefined}
           />
-          <div className={cn('flex w-full items-center gap-3 px-4 py-3 text-start border-b border-white/5')}>
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#B66AFF]22 text-violet">
+          <div className={cn('flex w-full items-center gap-3 px-4 py-3 text-start border-b border-line')}>
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#b5854f]22 text-violet">
               <Link2 className="h-4 w-4" />
             </span>
             <span className="min-w-0 flex-1">
@@ -251,8 +251,8 @@ export default function SettingsPage() {
             />
           </div>
           <div className="px-4">
-            <Toggle checked={reducedMotion} onChange={(v) => setReducedMotion(v)} label={t('settings.reducedMotion')} hint={t('settings.reducedMotionHint')} className="border-b border-white/5" />
-            <Toggle checked={sfxEnabled} onChange={setSfx} label={t('settings.sound')} hint={t('settings.soundHint')} className="border-b border-white/5" />
+            <Toggle checked={reducedMotion} onChange={(v) => setReducedMotion(v)} label={t('settings.reducedMotion')} hint={t('settings.reducedMotionHint')} className="border-b border-line" />
+            <Toggle checked={sfxEnabled} onChange={setSfx} label={t('settings.sound')} hint={t('settings.soundHint')} className="border-b border-line" />
             <Toggle
               checked={me?.settings.notifications !== false}
               onChange={(v) => void saveSettings({ settings: { notifications: v } })}
@@ -293,7 +293,7 @@ export default function SettingsPage() {
         {/* security */}
         <Section title={t('settings.security')}>
           {me?.hasPassword && <Row icon={<KeyRound className="h-4 w-4" />} label={t('settings.changePassword')} onClick={() => setPwOpen(true)} />}
-          <div className={cn('px-4 py-3', others.length > 0 && 'border-b border-white/5')}>
+          <div className={cn('px-4 py-3', others.length > 0 && 'border-b border-line')}>
             <p className="flex items-center gap-2 text-[14px] font-semibold text-ink">
               <ShieldCheck className="h-4 w-4 text-success" />
               {t('settings.sessions')}
@@ -313,7 +313,7 @@ export default function SettingsPage() {
             <p className="px-4 py-3 text-[12px] text-muted">{t('extra.noSessions')}</p>
           )}
           {others.map((s) => (
-            <div key={s.id} className="flex items-center gap-3 border-b border-white/5 px-4 py-2.5">
+            <div key={s.id} className="flex items-center gap-3 border-b border-line px-4 py-2.5">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[13px] font-semibold text-ink/90">{s.device_name || '—'}</p>
                 <p className="truncate text-[11px] text-muted" dir="ltr">

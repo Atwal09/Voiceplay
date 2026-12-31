@@ -36,7 +36,7 @@ const ROOM_ERRORS: Record<string, string> = {
   room_not_found: 'Room not found',
   room_closed: 'This room is closed',
   room_banned: 'You are banned from this room',
-  room_full: 'This room is full',
+  room_full: 'Room full wait until anyone leaves',
   wrong_password: 'Incorrect room password',
   not_invited: 'This is a private room. You need an invite or the password.',
   no_free_seat: 'No microphone seat is free',
@@ -206,7 +206,7 @@ export function createRealtime(httpServer: HttpServer) {
             if (!password || !(await bcrypt.compare(password, room.password_hash))) return reply({ ok: false, error: 'wrong_password' });
           }
         }
-        if (state.listeners.size >= room.capacity && !state.listeners.has(userId)) return reply({ ok: false, error: 'room_full' });
+        if (state.listeners.size >= room.capacity && !state.listeners.has(userId)) return reply({ ok: false, error: 'room_full', message: ROOM_ERRORS.room_full });
 
         socket.join(`room:${roomId}`);
         socket.data.rooms.add(roomId);

@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Input, Textarea, Field } from '@/components/ui/Input';
 import { Segmented, ProgressBar } from '@/components/ui/Primitives';
 import { Avatar } from '@/components/ui/Avatar';
-import { STATIC_AVATARS, StaticAvatar, staticAvatarId } from '@/components/ui/StaticAvatar';
+import { AVATAR_PHOTOS, avatarPhotoOf, avatarPhotoUrl, avatarPhotoValue } from '@/lib/avatar';
 import { AmbientBackground } from '@/components/layout/AmbientBackground';
 import { useAuthStore } from '@/stores/auth';
 import { useAppStore } from '@/stores/app';
@@ -104,8 +104,7 @@ export default function SetupPage() {
 
   const index = STEPS.indexOf(step);
   const progress = (index + 1) / STEPS.length;
-  const selectedStaticAvatar = staticAvatarId(avatarUrl);
-  const avatarOptions = gender === 'private' ? STATIC_AVATARS : STATIC_AVATARS.filter((avatar) => avatar.gender === gender);
+  const avatarOptions = gender === 'private' ? AVATAR_PHOTOS : AVATAR_PHOTOS.filter((photo) => photo.gender === gender);
 
   const canContinue: Record<Step, boolean> = {
     identity: usernameState === 'ok' && nickname.trim().length >= 2,
@@ -181,7 +180,7 @@ export default function SetupPage() {
       <div className="relative mx-auto flex h-full w-full max-w-[440px] flex-col px-5 pt-[calc(env(safe-area-inset-top)+14px)]">
         {/* header */}
         <div className="flex items-center gap-3">
-          <button onClick={back} className="grid h-10 w-10 place-items-center rounded-full bg-white/6 border border-white/5 text-ink">
+          <button onClick={back} className="grid h-10 w-10 place-items-center rounded-full bg-white/6 border border-line text-ink">
             <X className="h-5 w-5" />
           </button>
           <div className="flex-1">
@@ -253,7 +252,7 @@ export default function SetupPage() {
                       value={gender}
                       onChange={(value) => {
                         setGender(value);
-                        const selected = STATIC_AVATARS.find((avatar) => avatar.id === selectedStaticAvatar);
+                        const selected = avatarPhotoOf(avatarUrl);
                         if (value !== 'private' && selected && selected.gender !== value) setAvatarUrl(null);
                       }}
                       items={[
@@ -265,19 +264,19 @@ export default function SetupPage() {
                   </Field>
                   <Field label={t('setup.avatar')} hint={gender === 'private' ? t('setup.avatarMixHint') : t('setup.avatarHint')}>
                     <div className="grid grid-cols-4 gap-3">
-                      {avatarOptions.map((avatar, i) => {
-                        const value = `avatar:${avatar.id}`;
+                      {avatarOptions.map((photo, i) => {
+                        const value = avatarPhotoValue(photo);
                         const active = avatarUrl === value;
                         return (
                           <button
-                            key={avatar.id}
+                            key={photo.id}
                             type="button"
                             aria-label={t('setup.avatarOption', { n: i + 1 })}
                             aria-pressed={active}
                             onClick={() => setAvatarUrl(value)}
-                            className={cn('flex flex-col items-center gap-1.5 rounded-2xl border p-2 transition active:scale-95', active ? 'border-violet bg-brand/15' : 'border-line bg-night/60')}
+                            className={cn('flex flex-col items-center gap-1.5 rounded-2xl border p-2 transition active:scale-95', active ? 'border-brand bg-brand/10 ring-2 ring-brand/25' : 'border-line bg-card')}
                           >
-                            <StaticAvatar id={avatar.id} size={56} />
+                            <img src={avatarPhotoUrl(photo)} alt="" draggable={false} className="h-14 w-14 rounded-full object-cover" />
                             <span className="text-[11px] font-semibold text-muted">{t('setup.avatarOption', { n: i + 1 })}</span>
                           </button>
                         );

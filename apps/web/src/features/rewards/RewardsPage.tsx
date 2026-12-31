@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Gift, Lock, Check, Mic2, MessageCircle, Gamepad2, Users, Sparkles, Trophy } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { PageHeader, ProgressBar, LevelRing, Skeleton, ErrorState, EmptyState } from '@/components/ui/Primitives';
-import { RewardIcon } from '@/features/rewards/DailyRewardSheet';
+import { RewardIcon, StreakFlameIcon } from '@/features/rewards/DailyRewardSheet';
 import { useAuthStore } from '@/stores/auth';
 import { useAppStore } from '@/stores/app';
 import { get, post, ApiError } from '@/lib/api';
@@ -34,7 +34,7 @@ interface SpinStatus {
   odds: Array<{ key: string; probability: number }>;
 }
 
-const REWARD_COLORS: Record<string, string> = { coins: '#F5C45E', gems: '#27D8E8', xp: '#B66AFF', mystery: '#F5C45E' };
+const REWARD_COLORS: Record<string, string> = { coins: '#F5C45E', gems: '#2f8a83', xp: '#b5854f', mystery: '#F5C45E' };
 const MISSION_ICONS: Record<string, typeof Mic2> = { mic: Mic2, message: MessageCircle, gift: Gift, game: Gamepad2, users: Users };
 const WHEEL_R = 140;
 const CX = 150;
@@ -45,12 +45,12 @@ const centreAngle = (index: number, count: number) => index * (360 / count) + 18
 function RewardsRow({ rewards, size = 18 }: { rewards: Record<string, number> | Array<{ type: string; amount: number }>; size?: number }) {
   const entries = (Array.isArray(rewards) ? rewards.map((r) => [r.type, r.amount] as [string, number]) : Object.entries(rewards)).filter(([, amount]) => amount > 0);
   return (
-    <span className="flex flex-wrap items-center gap-2">
+    <span className="flex flex-wrap items-center justify-center gap-1.5">
       {entries.map(([type, amount]) => (
-        <span key={type} className="inline-flex items-center gap-1 rounded-full bg-white/6 px-2 py-0.5 text-[13px] font-black tabular">
+        <span key={type} className="inline-flex items-center gap-1 rounded-full border border-line/70 bg-night/90 px-2 py-0.5 text-[11px] font-bold text-ink tabular">
           <RewardIcon type={type} size={size} />
           +{num(amount)}
-          {type === 'xp' && <span className="text-[10px] font-bold text-muted">XP</span>}
+          {type === 'xp' && <span className="text-[9.5px] font-bold text-muted">XP</span>}
         </span>
       ))}
     </span>
@@ -104,7 +104,7 @@ export default function RewardsPage() {
                   }}
                   className={cn(
                     'flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-xl px-3 py-2 text-center text-[12px] font-semibold leading-tight transition-colors',
-                    active ? 'bg-gradient-to-r from-brand to-violet text-white shadow-glow-brand' : 'text-muted hover:bg-white/5 hover:text-ink',
+                    active ? 'bg-gradient-to-r from-brand to-violet text-white shadow-glow-brand' : 'text-muted hover:bg-card-2 hover:text-ink',
                   )}
                 >
                   {item.icon}
@@ -175,7 +175,7 @@ function DailyTab() {
     <div>
       <div className="mb-3 flex items-center justify-between rounded-2xl border border-line bg-night/70 px-4 py-3">
         <div className="flex items-center gap-2">
-          <span className="text-xl">🔥</span>
+          <StreakFlameIcon size={24} />
           <span className="text-[13px] font-semibold text-muted">{t('daily.streak')}</span>
           <span className="text-[18px] font-black text-gold">{data.streak}</span>
         </div>
@@ -199,8 +199,13 @@ function DailyTab() {
               className={cn('relative flex w-[calc(25%-9px)] flex-col items-center gap-1.5 rounded-2xl border p-2.5', isToday ? 'border-gold/70 bg-gradient-to-b from-gold/20 to-transparent shadow-glow-gold' : past ? 'border-success/30 bg-success/5' : 'border-line bg-night/60')}
             >
               <span className={cn('text-[10px] font-bold uppercase tracking-wide', isToday ? 'text-gold' : 'text-muted')}>{t('daily.day', { n: d.day })}</span>
-              <motion.div animate={isToday ? { y: [0, -4, 0], scale: [1, 1.08, 1] } : {}} transition={{ duration: 1.6, repeat: Infinity }} className="grid h-10 w-10 place-items-center rounded-xl" style={{ background: `${color}26` }}>
-                <RewardIcon type={d.rewards[0]?.type ?? 'coins'} size={24} />
+              <motion.div
+                animate={isToday ? { y: [0, -4, 0], scale: [1, 1.09, 1] } : {}}
+                transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+                className="grid h-12 w-12 place-items-center rounded-2xl shadow-inner"
+                style={{ background: `radial-gradient(circle at 35% 30%, ${color}42, ${color}16)` }}
+              >
+                <RewardIcon type={d.rewards[0]?.type ?? 'coins'} size={30} />
               </motion.div>
               <span className="text-[11px] font-bold text-ink/90">{d.rewards[0]?.type === 'mystery' ? t('daily.mystery') : `+${d.rewards[0]?.amount ?? ''}${d.rewards[0]?.type === 'xp' ? ' XP' : ''}`}</span>
               {past && !isToday && <Check className="absolute end-1.5 top-1.5 h-3.5 w-3.5 text-success" />}
@@ -344,7 +349,7 @@ function SpinTab() {
             const seg = segments.find((s) => s.key === o.key);
             return (
               <div key={o.key} className="flex items-center gap-2 text-[12px]">
-                <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: seg?.color ?? '#923BFF' }} />
+                <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: seg?.color ?? '#8c6239' }} />
                 <span className="min-w-0 flex-1 truncate text-ink/85">{seg?.label ?? o.key}</span>
                 <span className="font-bold tabular text-muted">{(o.probability * 100).toFixed(o.probability < 0.1 ? 1 : 0)}%</span>
               </div>
@@ -366,7 +371,7 @@ function SpinWheel({ segments, rotation, spinning, onSettled, dim }: { segments:
   return (
     <div className="relative h-[300px] w-[300px] select-none">
       <div className="pointer-events-none absolute inset-[-14px] rounded-full bg-gradient-to-br from-brand/40 via-transparent to-gold/30 blur-2xl" />
-      <div className="absolute inset-[4px] rounded-full border-[6px] border-[#2a2240] shadow-[0_0_0_2px_rgba(245,196,94,0.4),0_24px_60px_-24px_rgba(0,0,0,0.9)]" />
+      <div className="absolute inset-[4px] rounded-full border-[6px] border-[#d9cdb4] shadow-[0_0_0_2px_rgba(245,196,94,0.4),0_24px_60px_-24px_rgba(0,0,0,0.9)]" />
       {/* The wheel turns; each label sits on it but counter-rotates so the text always reads upright. */}
       <motion.div className="absolute inset-[14px]" animate={{ rotate: rotation }} transition={turn} onAnimationComplete={onSettled} style={{ willChange: 'transform' }}>
         <div className="absolute inset-0 overflow-hidden rounded-full">
@@ -384,7 +389,7 @@ function SpinWheel({ segments, rotation, spinning, onSettled, dim }: { segments:
               const d = `M${CX},${CX} L${x0},${y0} A${WHEEL_R},${WHEEL_R} 0 0 1 ${x1},${y1} Z`;
               return (
                 <g key={s.key}>
-                  <path d={d} fill={s.color} stroke="#100d1b" strokeWidth="2.5" />
+                  <path d={d} fill={s.color} stroke="#fdfbf6" strokeWidth="2.5" />
                   <path d={d} fill="url(#wheelSheen)" />
                 </g>
               );
@@ -406,7 +411,7 @@ function SpinWheel({ segments, rotation, spinning, onSettled, dim }: { segments:
               transition={turn}
             >
               <span
-                className="block whitespace-nowrap text-[13px] font-black text-[#100d1b]"
+                className="block whitespace-nowrap text-[13px] font-black text-[#2a2418]"
                 style={{ WebkitTextStroke: '0.7px rgba(255,255,255,0.55)', paintOrder: 'stroke fill', fontVariantNumeric: 'tabular-nums' }}
               >
                 {label(s)}
@@ -474,7 +479,7 @@ function MissionsTab() {
                 <p className="text-[14px] font-bold leading-snug">{t(`extra.missions.${m.key}.name`, { defaultValue: m.key })}</p>
                 <p className="mt-1 line-clamp-2 text-[12px] leading-relaxed text-muted">{t(`extra.missions.${m.key}.desc`, { defaultValue: '' })}</p>
                 <div className="mt-2 flex items-center gap-2">
-                  <ProgressBar value={m.progress / Math.max(1, m.target)} height={6} color={m.complete ? '#39C98A' : '#923BFF'} />
+                  <ProgressBar value={m.progress / Math.max(1, m.target)} height={6} color={m.complete ? '#39C98A' : '#8c6239'} />
                   <span className="shrink-0 text-[11px] font-bold tabular text-muted">{t('rewards.progress', { n: m.progress, total: m.target })}</span>
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -499,30 +504,130 @@ function MissionsTab() {
 /* ------------------------------ achievements ----------------------------- */
 function AchievementsTab() {
   const { t } = useTranslation();
+  const [filter, setFilter] = useState<'all' | 'unlocked' | 'locked'>('all');
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ['achievements'], queryFn: () => get<Achievement[]>('/rewards/achievements') });
-  const unlocked = useMemo(() => (data ?? []).filter((a) => a.unlocked_at).length, [data]);
+
+  const stats = useMemo(() => {
+    const all = data ?? [];
+    const done = all.filter((a) => !!a.unlocked_at).length;
+    const total = all.length;
+    return { done, total, locked: total - done, pct: total ? done / total : 0 };
+  }, [data]);
+
+  const rows = useMemo(() => {
+    const all = data ?? [];
+    const filtered = filter === 'unlocked' ? all.filter((a) => !!a.unlocked_at) : filter === 'locked' ? all.filter((a) => !a.unlocked_at) : all;
+    // Always keep unlocked achievements cleanly sorted first inside "All"
+    return [...filtered].sort((a, b) => Number(!!b.unlocked_at) - Number(!!a.unlocked_at));
+  }, [data, filter]);
 
   if (isLoading) return <Skeleton className="h-[260px]" />;
   if (isError) return <ErrorState onRetry={() => void refetch()} />;
   if (!data?.length) return <EmptyState icon={<Trophy className="h-8 w-8 text-gold" />} title={t('rewards.noAchievements')} />;
 
   return (
-    <div>
-      <p className="mb-3 text-[12px] font-semibold text-muted">{t('rewards.unlocked', { n: unlocked, total: data.length })}</p>
-      <div className="grid grid-cols-2 gap-3">
-        {data.map((a, i) => {
-          const done = !!a.unlocked_at;
+    <div className="flex flex-col gap-4">
+      {/* Progress summary card */}
+      <div
+        className="flex items-center gap-3.5 rounded-[22px] border border-gold/30 p-4 shadow-card"
+        style={{ background: 'linear-gradient(135deg, #fffaf0 0%, #f7ebd2 100%)' }}
+      >
+        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-[#e8bf68] to-[#b98a3c] text-white shadow-md">
+          <Trophy className="h-6 w-6" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-baseline justify-between gap-2">
+            <p className="text-[14px] font-extrabold text-ink">{t('rewards.unlocked', { n: stats.done, total: stats.total })}</p>
+            <span className="text-[12px] font-black text-gold tabular">{Math.round(stats.pct * 100)}%</span>
+          </div>
+          <ProgressBar value={stats.pct} height={7} color="#b98a3c" className="mt-2" glow />
+        </div>
+      </div>
+
+      {/* Filter pills */}
+      <div className="grid grid-cols-3 gap-1.5 rounded-2xl border border-line bg-night/80 p-1">
+        {([
+          { value: 'all', label: t('common.all'), count: stats.total },
+          { value: 'unlocked', label: t('rewards.unlockedShort', { defaultValue: 'Unlocked' }), count: stats.done },
+          { value: 'locked', label: t('rewards.lockedShort', { defaultValue: 'Locked' }), count: stats.locked },
+        ] as const).map((item) => {
+          const active = filter === item.value;
           return (
-            <motion.div key={a.id} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.03 }} className={cn('relative flex flex-col items-center gap-2 rounded-2xl border p-4 text-center', done ? 'border-gold/40 bg-gradient-to-b from-gold/15 to-transparent' : 'border-line/60 bg-night/50 opacity-70')}>
-              <span className={cn('grid h-12 w-12 place-items-center rounded-2xl text-[26px]', done ? 'bg-gold/15' : 'grayscale')}>{a.icon ?? '🏆'}</span>
-              <p className="text-[13px] font-bold leading-snug">{a.name}</p>
-              <p className="line-clamp-2 text-[11px] leading-relaxed text-muted">{a.description}</p>
-              <RewardsRow rewards={{ xp: a.xp_reward, coins: a.coins_reward, gems: a.gems_reward }} size={11} />
-              {!done && <Lock className="absolute end-2 top-2 h-3.5 w-3.5 text-muted" />}
-            </motion.div>
+            <button
+              key={item.value}
+              type="button"
+              onClick={() => { sfx.toggle(); setFilter(item.value); }}
+              className={cn(
+                'flex h-9 items-center justify-center gap-1.5 rounded-xl px-2 text-[11.5px] font-bold transition-colors',
+                active ? 'bg-card text-ink shadow-sm' : 'text-muted hover:text-ink',
+              )}
+            >
+              <span>{item.label}</span>
+              <span className={cn('rounded-full px-1.5 py-0.5 text-[10px] font-extrabold tabular leading-none', active ? 'bg-brand/12 text-brand' : 'bg-card-2 text-muted')}>
+                {item.count}
+              </span>
+            </button>
           );
         })}
       </div>
+
+      {/* Achievement cards grid */}
+      {rows.length === 0 ? (
+        <EmptyState icon={<Trophy className="h-8 w-8 text-muted" />} title={t('common.nothingHere')} className="py-8" />
+      ) : (
+        <div className="grid grid-cols-2 gap-3">
+          {rows.map((a, i) => {
+            const done = !!a.unlocked_at;
+            return (
+              <motion.div
+                key={a.id}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.03 }}
+                className={cn(
+                  'relative flex h-full flex-col items-center rounded-[22px] border p-3.5 text-center shadow-card',
+                  done
+                    ? 'border-gold/45 bg-gradient-to-b from-[#fff8e6] to-card'
+                    : 'border-line bg-card/85',
+                )}
+              >
+                {/* Status badge */}
+                <span
+                  className={cn(
+                    'absolute end-2.5 top-2.5 grid h-6 w-6 place-items-center rounded-full',
+                    done ? 'bg-success text-white shadow-sm' : 'bg-card-2 text-muted',
+                  )}
+                  aria-label={done ? 'Unlocked' : 'Locked'}
+                >
+                  {done ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : <Lock className="h-3 w-3" />}
+                </span>
+
+                {/* Icon pedestal */}
+                <span
+                  className={cn(
+                    'mt-1 grid h-14 w-14 place-items-center rounded-2xl text-[28px] shadow-inner',
+                    done
+                      ? 'bg-gradient-to-br from-[#ffeeb8] to-[#f4d27e] ring-2 ring-gold/25'
+                      : 'bg-night grayscale opacity-60',
+                  )}
+                >
+                  {a.icon ?? '🏆'}
+                </span>
+
+                {/* Title & description */}
+                <p className="mt-2.5 text-[13px] font-extrabold leading-snug text-ink">{a.name}</p>
+                <p className="mt-1 line-clamp-2 min-h-[30px] text-[11px] leading-snug text-muted">{a.description}</p>
+
+                {/* Reward footer pinned evenly to bottom */}
+                <div className="mt-auto w-full pt-3">
+                  <hr className="mb-2.5 border-0 border-t border-line/80" />
+                  <RewardsRow rewards={{ xp: a.xp_reward, coins: a.coins_reward, gems: a.gems_reward }} size={13} />
+                </div>
+              </motion.div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

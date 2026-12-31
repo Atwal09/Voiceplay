@@ -1,4 +1,4 @@
-import { ROOM_COVER_PRESETS, RoomCoverArtwork, type RoomCoverPresetKey } from '@/components/rooms/RoomVisuals';
+import { ROOM_COVER_PRESETS, RoomCoverPhoto, type RoomCoverPresetKey } from '@/components/rooms/RoomVisuals';
 
 const PROFILE_COVER_PREFIX = 'preset:profile-cover-';
 
@@ -14,5 +14,5 @@ export function profileCoverUrl(key: RoomCoverPresetKey) {
 }
 
 export function ProfileCoverArt({ presetKey, className }: { presetKey: RoomCoverPresetKey; className?: string }) {
-  return <RoomCoverArtwork presetKey={presetKey} className={className} />;
+  return <RoomCoverPhoto presetKey={presetKey} className={className} />;
 }

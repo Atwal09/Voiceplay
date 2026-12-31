@@ -5,7 +5,6 @@ import { useTranslation } from 'react-i18next';
 import { Mail, Phone, KeyRound, ArrowRight, Loader2, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input, OtpInput, Field } from '@/components/ui/Input';
-import { CharacterPortrait } from '@/components/three/character/AnimatedCharacter';
 import { Logo } from '@/features/splash/Splash';
 import { AmbientBackground } from '@/components/layout/AmbientBackground';
 import { useAuthStore, type SessionPayload } from '@/stores/auth';
@@ -54,7 +53,6 @@ export default function AuthPage() {
   const setSession = useAuthStore((s) => s.setSession);
   const toast = useAppStore((s) => s.toast);
   const lang = useAppStore((s) => s.lang);
-  const reduce = useAppStore((s) => s.reducedMotion);
   const [mode, setMode] = useState<Mode>('choose');
   const [tab, setTab] = useState<EmailTab>('signin');
   const [loading, setLoading] = useState<string | null>(null);
@@ -276,9 +274,18 @@ export default function AuthPage() {
           </button>
         </div>
 
-        {/* guide character greeting */}
-        <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15, type: 'spring', stiffness: 200, damping: 22 }} className="relative mx-auto h-[210px] w-[260px]">
-          <CharacterPortrait guideKey={isRtl ? 'noor' : 'luna'} anim="wave" reduced={reduce} units={4.2} centerY={1.7} flip={isRtl} />
+        {/* mascot character */}
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.12, type: 'spring', stiffness: 210, damping: 22 }}
+          className="relative mx-auto my-3"
+        >
+          <img
+            src="/auth-mascot.jpg"
+            alt="VoicePlay mascot"
+            className="mx-auto aspect-[3/4] w-[224px] rounded-[28px] object-cover shadow-card"
+          />
         </motion.div>
 
         <AnimatePresence mode="wait">
@@ -298,9 +305,9 @@ export default function AuthPage() {
                 </div>
 
                 <div className="my-6 flex items-center gap-3">
-                  <span className="h-px flex-1 bg-white/8" />
+                  <span className="h-px flex-1 bg-card-2" />
                   <span className="text-[12px] text-muted">{t('auth.orContinueWith')}</span>
-                  <span className="h-px flex-1 bg-white/8" />
+                  <span className="h-px flex-1 bg-card-2" />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
@@ -316,7 +323,7 @@ export default function AuthPage() {
                   <button onClick={() => { setMode('email'); setTab('signin'); }} className="text-[13px] font-semibold text-violet">
                     {t('auth.signIn')}
                   </button>
-                  <span className="h-3 w-px bg-white/15" />
+                  <span className="h-3 w-px bg-card-2" />
                   <button onClick={() => { setMode('email'); setTab('signup'); }} className="text-[13px] font-semibold text-violet">
                     {t('auth.signUp')}
                   </button>

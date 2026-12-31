@@ -1,13 +1,12 @@
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { CharacterModel, type CharacterRig } from './CharacterModel';
-import { createAnimator, type Animator } from './animator';
+import { AnimatedCharacter, CharacterLighting, VIEW_HEIGHT, type WalkState } from './AnimatedCharacter';
 import { GlowSprite, glowTexture } from '../materials';
 import { presetOf, type CharacterPreset } from './presets';
 import type { GuideAnimation } from '@/stores/guide';
 
-export const VIEW_HEIGHT = 10;
+export { VIEW_HEIGHT };
 
 export type Placement = 'left' | 'right' | 'bottom' | 'center';
 export type StagePhase = 'entering' | 'talking' | 'exiting' | 'static';
@@ -67,6 +66,7 @@ function Sparkles({ color, radius = 1.6, count = 14, y = 1.6, reduced }: { color
       (m as THREE.Sprite).material.opacity = 0.35 + 0.5 * Math.max(0, Math.sin(t * 1.5 + it.ph));
     });
   });
+
   return (
     <group ref={group}>
       {items.map((_, i) => (
@@ -78,20 +78,23 @@ function Sparkles({ color, radius = 1.6, count = 14, y = 1.6, reduced }: { color
   );
 }
 
-function Stage(props: StageProps) {
-  const { preset, placement, phase, anim, animationKey, scale = 1.35, reduced, onArrived, onExited, sparkles = true, pedestal = true, flip = false } = props;
-  const rigRef = useRef<CharacterRig>(null);
-  const animatorRef = useRef<Animator | null>(null);
+/**
+ * Walks the character in from the side of the screen, keeps it on its spot (moving it between steps),
+ * and walks it out. Where it points comes from the tutorial's highlighted element (see the guide store).
+ */
+function Stage({ preset, placement, phase, anim, animationKey, scale = 1.35, reduced, onArrived, onExited, sparkles = true, pedestal = true, flip = false }: StageProps) {
   const size = useThree((s) => s.size);
   const halfW = ((size.width || 1) / (size.height || 1)) * (VIEW_HEIGHT / 2);
   const feetY = -VIEW_HEIGHT / 2 + (placement === 'center' || placement === 'bottom' ? 0.9 : 0.55);
-  const targetX = placement === 'right' ? halfW - 1.35 * scale : placement === 'left' ? -(halfW - 1.35 * scale) : 0;
+  const targetX = placement === 'right' ? halfW - 1.15 * scale : placement === 'left' ? -(halfW - 1.15 * scale) : 0;
   const entrySign = placement === 'left' ? -1 : 1; // which edge the character walks in from
-  const startX = entrySign * (halfW + 1.6 * scale);
-  const endX = entrySign * (halfW + 1.6 * scale);
+  const startX = entrySign * (halfW + 1.3 * scale);
+  const endX = entrySign * (halfW + 1.3 * scale);
 
   const state = useRef({ x: startX, facing: entrySign * (Math.PI / 2 - 0.55), arrivedCalled: false, exitedCalled: false, lastAnimKey: animationKey });
   const placed = useRef(false);
+  // Where the character stands this frame; the character component reads it.
+  const walk = useRef<WalkState>({ x: startX, y: feetY, walking: 0, facing: 0 });
 
   // On first mount start off-screen when entering (otherwise in place). Later placement
   // changes keep the current position: the character walks to the new spot in useFrame.
@@ -107,29 +110,18 @@ function Stage(props: StageProps) {
   }, [placement, startX, targetX, entrySign, phase === 'entering']);
 
   useEffect(() => {
-    if (!rigRef.current) return;
-    animatorRef.current = createAnimator(rigRef.current);
-  }, []);
-
-  useEffect(() => {
-    if (animatorRef.current && animationKey !== state.current.lastAnimKey) {
-      animatorRef.current.resetClock();
-      state.current.lastAnimKey = animationKey;
-    }
+    if (animationKey !== state.current.lastAnimKey) state.current.lastAnimKey = animationKey;
   }, [animationKey]);
 
   useFrame((_, dt) => {
-    const rig = rigRef.current;
-    const animator = animatorRef.current;
-    if (!rig || !animator) return;
     const s = state.current;
-    const delta = Math.min(dt, 0.05);
+    const delta = Math.min(dt, 0.1);
     let walking = 0;
     let faceTarget = 0;
 
     if (phase === 'entering') {
       const dir = Math.sign(targetX - s.x) || -1;
-      const speed = 3.4 * scale;
+      const speed = 2.9 * scale;
       const dist = Math.abs(targetX - s.x);
       const step = Math.min(dist, speed * delta * (0.35 + 0.65 * Math.min(1, dist / 1.2)));
       s.x += dir * step;
@@ -144,7 +136,7 @@ function Stage(props: StageProps) {
       }
     } else if (phase === 'exiting') {
       const dir = entrySign;
-      s.x += dir * 3.6 * scale * delta;
+      s.x += dir * 3.2 * scale * delta;
       walking = 1;
       faceTarget = dir < 0 ? -(Math.PI / 2 - 0.55) : Math.PI / 2 - 0.55;
       if (Math.abs(s.x) > Math.abs(endX) - 0.1 && !s.exitedCalled) {
@@ -156,7 +148,7 @@ function Stage(props: StageProps) {
       if (Math.abs(dist) > 0.03) {
         // A step that changes placement sends the character walking to its new spot.
         const near = Math.min(1, Math.abs(dist) / 0.9);
-        s.x += Math.sign(dist) * Math.min(Math.abs(dist), 3.4 * scale * delta * (0.35 + 0.65 * near));
+        s.x += Math.sign(dist) * Math.min(Math.abs(dist), 2.9 * scale * delta * (0.35 + 0.65 * near));
         walking = near;
         faceTarget = dist < 0 ? -(Math.PI / 2 - 0.55) : Math.PI / 2 - 0.55;
       } else {
@@ -166,21 +158,18 @@ function Stage(props: StageProps) {
     }
 
     s.facing = THREE.MathUtils.damp(s.facing, faceTarget, 6, delta);
-    rig.root.position.set(s.x, feetY, 0);
-    rig.root.rotation.y = s.facing;
-    rig.root.scale.setScalar(scale);
-    animator.step(delta, anim, walking, !!reduced, flip);
+    walk.current.x = s.x;
+    walk.current.y = feetY;
+    walk.current.walking = walking;
+    walk.current.facing = s.facing;
   });
 
   return (
     <>
-      <ambientLight intensity={0.75} />
-      <directionalLight position={[3, 6, 6]} intensity={1.9} />
-      <directionalLight position={[-4, 2, 3]} intensity={0.5} color="#8fb8ff" />
-      <pointLight position={[0, 1.6, -2.2]} intensity={2.2} distance={7} color={preset.accent} />
+      <CharacterLighting accent={preset.accent} />
       {pedestal && <GlowSprite color={preset.accent} size={3.2 * scale} opacity={0.45} position={[targetX, feetY + 0.05, -0.3]} />}
       {sparkles && <Sparkles color={preset.accent} reduced={reduced} />}
-      <CharacterModel ref={rigRef} preset={preset} />
+      <AnimatedCharacter guideKey={preset.key} anim={anim} animationKey={animationKey} reduced={reduced} scale={scale} flip={flip} walk={walk} />
     </>
   );
 }
@@ -197,6 +186,7 @@ export function CharacterCanvas({ guideKey, className, dpr = [1, 1.6], ...stage 
   return (
     <Canvas
       orthographic
+      shadows
       dpr={dpr}
       gl={{ alpha: true, antialias: true, powerPreference: 'high-performance', premultipliedAlpha: false }}
       camera={{ position: [0, 0, 20], zoom: 1, near: 0.1, far: 100 }}
@@ -209,4 +199,3 @@ export function CharacterCanvas({ guideKey, className, dpr = [1, 1.6], ...stage 
     </Canvas>
   );
 }
-

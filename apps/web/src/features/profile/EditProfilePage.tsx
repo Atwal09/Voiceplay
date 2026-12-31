@@ -7,7 +7,6 @@ import { Camera, Check, X, Loader2, UserRound, Sparkles, Save, Calendar, MapPin,
 import { Button } from '@/components/ui/Button';
 import { Input, Textarea, Field } from '@/components/ui/Input';
 import { Segmented } from '@/components/ui/Primitives';
-import { CharacterPortrait } from '@/components/three/character/AnimatedCharacter';
 import { Avatar } from '@/components/ui/Avatar';
 import { CoverArt } from '@/components/art/Artwork';
 import { PROFILE_COVER_PRESETS, ProfileCoverArt, profileCoverPresetKey, profileCoverUrl } from '@/components/profile/ProfileCover';
@@ -15,7 +14,7 @@ import { useAuthStore } from '@/stores/auth';
 import { useAppStore } from '@/stores/app';
 import { useConfig } from '@/hooks/useMe';
 import { patch, post, get, ApiError } from '@/lib/api';
-import { PRESET_COLORS, imageUrl, presetOf } from '@/lib/avatar';
+import { AVATAR_PHOTOS, PRESET_COLORS, imageUrl, presetOf, avatarPhotoUrl, avatarPhotoValue } from '@/lib/avatar';
 import { COUNTRIES } from '@/lib/countries';
 import { cn } from '@/lib/utils';
 import { sfx } from '@/lib/audio';
@@ -106,8 +105,8 @@ export default function EditProfilePage() {
       if (usernameChanged) body.username = username.trim().toLowerCase();
       const coverPresetKey = profileCoverPresetKey(coverUrl);
       if (coverPresetKey && coverUrl !== me?.coverUrl) body.coverUrl = profileCoverUrl(coverPresetKey);
-      // Uploaded photos are saved immediately; a picked 3D avatar is saved with the rest.
-      if (avatarUrl?.startsWith('preset:')) body.avatarUrl = avatarUrl;
+      // Uploaded photos are saved immediately; a picked portrait or guide character is saved with the rest.
+      if ((avatarUrl?.startsWith('preset:') || avatarUrl?.startsWith('photo:')) && avatarUrl !== me?.avatarUrl) body.avatarUrl = avatarUrl;
       const updated = await patch<Me>('/users/me', body);
       useAuthStore.getState().setUser(updated);
       qc.invalidateQueries({ queryKey: ['user'] });
@@ -130,17 +129,17 @@ export default function EditProfilePage() {
     <div className="absolute inset-0 overflow-y-auto no-scrollbar">
       {/* cover */}
       <div className="absolute inset-x-0 top-0 z-40 flex items-center justify-between px-3 pt-[calc(env(safe-area-inset-top)+10px)]">
-        <motion.button whileTap={{ scale: 0.9 }} onClick={() => navigate(-1)} className="grid h-10 w-10 place-items-center rounded-full bg-[#07050d]/55 text-ink backdrop-blur-md border border-white/10" aria-label="back">
+        <motion.button whileTap={{ scale: 0.9 }} onClick={() => navigate(-1)} className="grid h-10 w-10 place-items-center rounded-full bg-white/80 text-ink backdrop-blur-md border border-line" aria-label="back">
           <svg viewBox="0 0 24 24" className="h-5 w-5 rtl:rotate-180" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
         </motion.button>
-        <h1 className="rounded-full bg-[#07050d]/55 px-4 py-1.5 text-[14px] font-bold backdrop-blur-md border border-white/10">{t('extra.editTitle')}</h1>
+        <h1 className="rounded-full bg-white/80 px-4 py-1.5 text-[14px] font-bold backdrop-blur-md border border-line">{t('extra.editTitle')}</h1>
         <span className="h-10 w-10" />
       </div>
 
       <div className="relative h-[168px] overflow-hidden">
         {cover ? <img src={cover} alt="" className="h-full w-full object-cover" /> : coverPreset ? <ProfileCoverArt presetKey={coverPreset} className="h-full w-full" /> : <CoverArt backgroundKey="nebula" className="h-full w-full" />}
         <div className="absolute inset-0 bg-gradient-to-t from-midnight via-midnight/30 to-midnight/40" />
-        <motion.button whileTap={{ scale: 0.94 }} onClick={() => coverInput.current?.click()} className="absolute bottom-3 end-3 flex h-9 items-center gap-1.5 rounded-full bg-[#07050d]/60 px-3.5 text-[12px] font-semibold backdrop-blur-md border border-white/10">
+        <motion.button whileTap={{ scale: 0.94 }} onClick={() => coverInput.current?.click()} className="absolute bottom-3 end-3 flex h-9 items-center gap-1.5 rounded-full bg-[#07050d]/60 px-3.5 text-[12px] font-semibold backdrop-blur-md border border-line">
           {uploading === 'cover' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ImageIcon className="h-3.5 w-3.5" />}
           {t('extra.cover')}
         </motion.button>
@@ -148,6 +147,29 @@ export default function EditProfilePage() {
       </div>
 
       <div className="mx-auto w-full max-w-[480px] px-4 pb-40">
+        {/* avatar, overlapping the foot of the cover */}
+        <div className="-mt-14 flex items-end gap-4">
+          <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 20 }} className="relative">
+            <div className="relative h-[116px] w-[116px] overflow-hidden rounded-full border-[3px] border-midnight bg-night shadow-glow-brand">
+              <Avatar src={avatarUrl} name={nickname} gender={gender} size={110} />
+            </div>
+            <motion.button
+              whileTap={{ scale: 0.9 }}
+              onClick={() => avatarInput.current?.click()}
+              className="absolute -bottom-1 -end-1 grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-brand to-violet text-white shadow-glow-brand"
+              aria-label="change photo"
+            >
+              {uploading === 'avatar' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
+            </motion.button>
+          </motion.div>
+          <div className="pb-2">
+            <p className="text-[12px] font-semibold text-muted">{t('extra.photo')}</p>
+            <p className="text-[15px] font-extrabold">{nickname || me?.nickname}</p>
+            <p className="text-[11px] text-muted" dir="ltr">@{username || me?.username}</p>
+          </div>
+        </div>
+        <input ref={avatarInput} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload('avatar', f); e.target.value = ''; }} />
+
         <Field label={t('setup.cover')} hint={t('extra.coverPresetsHint')}>
           <div className="grid grid-cols-3 gap-2">
             {PROFILE_COVER_PRESETS.map((coverPresetOption) => {
@@ -172,34 +194,33 @@ export default function EditProfilePage() {
           </div>
         </Field>
 
-        {/* avatar */}
-        <div className="-mt-14 flex items-end gap-4">
-          <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 20 }} className="relative">
-            <div className="relative h-[116px] w-[116px] overflow-hidden rounded-full border-[3px] border-midnight bg-night shadow-glow-brand">
-              {avatarUrl?.startsWith('http') || avatarUrl?.startsWith('avatar:') ? (
-                <Avatar src={avatarUrl} name={nickname} size={110} />
-              ) : (
-                <CharacterPortrait guideKey={guideKey ?? avatarUrl?.slice(8)} anim="happy" reduced={reduce} units={3.4} centerY={1.5} />
-              )}
-            </div>
-            <motion.button
-              whileTap={{ scale: 0.9 }}
-              onClick={() => avatarInput.current?.click()}
-              className="absolute -bottom-1 -end-1 grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-brand to-violet text-white shadow-glow-brand"
-              aria-label="change photo"
-            >
-              {uploading === 'avatar' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
-            </motion.button>
-          </motion.div>
-          <div className="pb-2">
-            <p className="text-[12px] font-semibold text-muted">{t('extra.photo')}</p>
-            <p className="text-[15px] font-extrabold">{nickname || me?.nickname}</p>
-            <p className="text-[11px] text-muted" dir="ltr">@{username || me?.username}</p>
+        {/* portraits */}
+        <div className="mt-4">
+          <p className="mb-2 text-[12px] font-semibold text-muted">{t('extra.portraits')}</p>
+          <div className="grid grid-cols-7 gap-2">
+            {AVATAR_PHOTOS.map((photo, i) => {
+              const value = avatarPhotoValue(photo);
+              const active = avatarUrl === value;
+              return (
+                <button
+                  key={photo.id}
+                  type="button"
+                  aria-pressed={active}
+                  aria-label={t('setup.avatarOption', { n: i + 1 })}
+                  onClick={() => {
+                    setAvatarUrl(value);
+                    sfx.pop();
+                  }}
+                  className={cn('overflow-hidden rounded-full border-2 transition active:scale-95', active ? 'border-brand ring-2 ring-brand/30' : 'border-transparent')}
+                >
+                  <img src={avatarPhotoUrl(photo)} alt="" draggable={false} className="aspect-square w-full object-cover" />
+                </button>
+              );
+            })}
           </div>
         </div>
-        <input ref={avatarInput} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload('avatar', f); e.target.value = ''; }} />
 
-        {/* 3D presets */}
+        {/* guide characters */}
         <div className="mt-4">
           <p className="mb-2 text-[12px] font-semibold text-muted">{t('extra.presetHint')}</p>
           <div className="flex flex-wrap gap-3">

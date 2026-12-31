@@ -22,12 +22,12 @@ export const queryClient = new QueryClient({
 function showChunkReloadPrompt() {
   const screen = document.createElement('div');
   screen.setAttribute('role', 'alert');
-  screen.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:grid;place-content:center;gap:16px;background:#100D1B;color:white;text-align:center;padding:24px;font:500 16px system-ui';
+  screen.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:grid;place-content:center;gap:16px;background:#FDFBF6;color:#26211b;text-align:center;padding:24px;font:500 16px system-ui';
   const message = document.createElement('p');
   message.textContent = "VoicePlay couldn't load this screen. Reload to try again.";
   const button = document.createElement('button');
   button.textContent = 'Reload VoicePlay';
-  button.style.cssText = 'justify-self:center;border:0;border-radius:12px;background:#923BFF;color:white;padding:12px 20px;font:600 14px system-ui';
+  button.style.cssText = 'justify-self:center;border:0;border-radius:12px;background:#8c6239;color:white;padding:12px 20px;font:600 14px system-ui';
   button.addEventListener('click', () => window.location.reload());
   screen.append(message, button);
   document.body.append(screen);

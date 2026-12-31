@@ -25,7 +25,7 @@ const config: CapacitorConfig = {
         cleartext: insecure,
       },
   android: {
-    backgroundColor: '#100D1B',
+    backgroundColor: '#FDFBF6',
     allowMixedContent: insecure,
     // Android 15+ draws edge-to-edge; let Capacitor keep the page clear of the system bars.
     adjustMarginsForEdgeToEdge: 'auto',
@@ -35,7 +35,7 @@ const config: CapacitorConfig = {
   plugins: {
     SplashScreen: {
       launchAutoHide: false, // the web app hides it once its own splash has painted
-      backgroundColor: '#100D1B',
+      backgroundColor: '#FDFBF6',
       showSpinner: false,
       splashFullScreen: true,
       splashImmersive: true,

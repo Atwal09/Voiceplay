@@ -33,6 +33,7 @@ const RewardsPage = lazy(() => import('@/features/rewards/RewardsPage'));
 const LeaderboardsPage = lazy(() => import('@/features/leaderboards/LeaderboardsPage'));
 const NotificationsPage = lazy(() => import('@/features/notifications/NotificationsPage'));
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage'));
+const CharacterLab = import.meta.env.DEV ? lazy(() => import('@/features/dev/CharacterLab')) : null;
 const RestrictedPage = lazy(() => import('@/features/auth/RestrictedPage'));
 
 const Load = () => <CenterSpinner className="h-full" />;
@@ -127,6 +128,7 @@ export default function App() {
             <Route path="/app/u/:ref" element={<RequireAuth><UserProfilePage /></RequireAuth>} />
             <Route path="/app/u/:ref/:list" element={<RequireAuth><UserListPage /></RequireAuth>} />
             <Route path="/app/restricted" element={<RestrictedPage />} />
+            {CharacterLab && <Route path="/dev/characters" element={<CharacterLab />} />}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>

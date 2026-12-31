@@ -14,5 +14,6 @@ await shutdownDb(db);
 fs.rmSync(config.embedded.dir, { recursive: true, force: true });
 fs.rmSync(path.join(config.uploadsDir, 'avatars'), { recursive: true, force: true });
 fs.rmSync(path.join(config.uploadsDir, 'covers'), { recursive: true, force: true });
+fs.rmSync(path.join(config.uploadsDir, 'banners'), { recursive: true, force: true });
 void setPool;
 console.log('Done. Run `pnpm seed` (or start the API) to recreate the database.');

@@ -72,7 +72,7 @@ export function RoomsPage() {
       <div className="mt-4">
         {isLoading ? (
           <div className="grid grid-cols-2 gap-3">
-            {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-[190px] rounded-[22px]" />)}
+            {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-[224px] rounded-[22px]" />)}
           </div>
         ) : list.length === 0 ? (
           <EmptyState icon={<Mic2 className="h-8 w-8 text-violet" />} title={t('rooms.empty')} hint={t('rooms.emptyHint')} action={<Button size="sm" onClick={() => setCreateOpen(true)}>{t('rooms.create')}</Button>} />
@@ -87,9 +87,16 @@ export function RoomsPage() {
                 ))}
               </div>
             )}
+            {featured.length > 0 && rest.length > 0 && (
+              <hr className="my-4 border-0 border-t border-line" />
+            )}
             {rest.length > 0 && (
-              <div className={featured.length ? 'mt-3 flex flex-col gap-2' : 'flex flex-col gap-2'}>
-                {rest.map((r, i) => <RoomCard key={r.id} room={r} size="row" index={i} />)}
+              <div className="grid grid-cols-2 gap-3">
+                {rest.map((r, i) => (
+                  <motion.div key={r.id} className="min-w-0" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
+                    <RoomCard room={r} fillWidth />
+                  </motion.div>
+                ))}
               </div>
             )}
           </>

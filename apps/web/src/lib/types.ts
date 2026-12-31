@@ -233,7 +233,7 @@ export interface Banner {
   id: string;
   title: string;
   subtitle: string;
-  artKey: string;
+  imageUrl: string;
   actionType: string | null;
   actionValue: string | null;
   sortOrder: number;

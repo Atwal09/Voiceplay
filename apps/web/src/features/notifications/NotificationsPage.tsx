@@ -15,10 +15,10 @@ import { sfx } from '@/lib/audio';
 import type { AppNotification } from '@/lib/types';
 
 const META: Record<string, { icon: LucideIcon; color: string }> = {
-  follow: { icon: UserPlus, color: '#B66AFF' },
+  follow: { icon: UserPlus, color: '#b5854f' },
   friend: { icon: Heart, color: '#F06472' },
   friend_request: { icon: Heart, color: '#F06472' },
-  message: { icon: MessageCircle, color: '#27D8E8' },
+  message: { icon: MessageCircle, color: '#2f8a83' },
   room_invite: { icon: Mic2, color: '#39C98A' },
   gift: { icon: Gift, color: '#F5C45E' },
   vip: { icon: Crown, color: '#F5C45E' },
@@ -94,7 +94,7 @@ export default function NotificationsPage() {
         title={t('notifications.title')}
         subtitle={data && data.unread > 0 ? `${data.unread} ${t('common.new').toLowerCase()}` : undefined}
         rightSlot={
-          <motion.button whileTap={{ scale: 0.9 }} onClick={() => void markAll()} disabled={!data?.unread} className="grid h-10 w-10 place-items-center rounded-full bg-white/6 border border-white/5 disabled:opacity-40" aria-label="mark all read">
+          <motion.button whileTap={{ scale: 0.9 }} onClick={() => void markAll()} disabled={!data?.unread} className="grid h-10 w-10 place-items-center rounded-full bg-white/6 border border-line disabled:opacity-40" aria-label="mark all read">
             <CheckCheck className="h-5 w-5 text-success" />
           </motion.button>
         }

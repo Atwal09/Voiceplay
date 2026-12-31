@@ -18,8 +18,8 @@ type Period = 'weekly' | 'monthly' | 'all';
 const VALUE_KEY: Record<BoardType, string> = { senders: 'coins', receivers: 'coinsReceived', hosts: 'gems', popular: 'followers' };
 const BOARDS: Array<{ value: BoardType; icon: typeof Gift; color: string }> = [
   { value: 'senders', icon: Gift, color: '#F06472' },
-  { value: 'receivers', icon: Heart, color: '#27D8E8' },
-  { value: 'hosts', icon: Mic2, color: '#B66AFF' },
+  { value: 'receivers', icon: Heart, color: '#2f8a83' },
+  { value: 'hosts', icon: Mic2, color: '#b5854f' },
   { value: 'popular', icon: Users, color: '#F5C45E' },
 ];
 
@@ -61,7 +61,7 @@ export default function LeaderboardsPage() {
                 className={cn('relative flex flex-col items-center gap-1.5 rounded-2xl border px-1 py-3 transition-colors', active ? 'border-transparent' : 'border-line/60 bg-card/60')}
               >
                 {active && <motion.span layoutId="board-pill" className="absolute inset-0 rounded-2xl bg-gradient-to-b from-brand to-violet shadow-glow-brand" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
-                <span className={cn('relative grid h-9 w-9 place-items-center rounded-xl', active ? 'bg-white/15 text-white' : '')} style={active ? undefined : { background: `${b.color}22`, color: b.color }}>
+                <span className={cn('relative grid h-9 w-9 place-items-center rounded-xl', active ? 'bg-card-2 text-white' : '')} style={active ? undefined : { background: `${b.color}22`, color: b.color }}>
                   <Icon className="h-[18px] w-[18px]" />
                 </span>
                 <span className={cn('relative w-full truncate px-1 text-center text-[11px] font-bold', active ? 'text-white' : 'text-muted')}>{t(`leaderboards.${b.value}`)}</span>
@@ -166,7 +166,7 @@ function PodiumSlot({ entry, online, delay, onOpen }: { entry: LeaderboardEntry;
         <span className="mt-1.5 w-full truncate text-center text-[12px] font-bold">{entry.user.nickname}</span>
         <span className="text-[12px] font-black tabular text-gradient-gold">{compact(entry.value)}</span>
       </button>
-      <motion.div initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ delay: delay + 0.1, type: 'spring', stiffness: 160, damping: 18 }} style={{ height, background: `linear-gradient(180deg, ${color}, ${color}33)`, transformOrigin: 'bottom' }} className="mt-2 flex w-full items-start justify-center rounded-t-2xl border border-white/10">
+      <motion.div initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ delay: delay + 0.1, type: 'spring', stiffness: 160, damping: 18 }} style={{ height, background: `linear-gradient(180deg, ${color}, ${color}33)`, transformOrigin: 'bottom' }} className="mt-2 flex w-full items-start justify-center rounded-t-2xl border border-line">
         <span className="mt-1 text-[18px] font-black text-[#1a1408]">{entry.rank}</span>
       </motion.div>
     </motion.div>

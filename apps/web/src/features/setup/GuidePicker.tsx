@@ -4,7 +4,7 @@ import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { StaticAvatar } from '@/components/ui/StaticAvatar';
+import { Avatar } from '@/components/ui/Avatar';
 import { CharacterPortrait } from '@/components/three/character/AnimatedCharacter';
 import { AmbientBackground } from '@/components/layout/AmbientBackground';
 import { useAuthStore } from '@/stores/auth';
@@ -18,13 +18,6 @@ import type { GuideKey } from '@/lib/types';
 type GuideChoice = 'luna' | 'zayn' | 'noor' | 'omar';
 
 const GUIDE_KEYS: ReadonlySet<GuideKey> = new Set(['luna', 'zayn', 'noor', 'omar']);
-const GUIDE_AVATARS: Record<GuideKey, string> = {
-  luna: 'female-1',
-  zayn: 'male-1',
-  noor: 'female-4',
-  omar: 'male-3',
-  ember: 'female-2',
-};
 const GULF_COUNTRIES = new Set(['Saudi Arabia', 'United Arab Emirates', 'Qatar', 'Kuwait', 'Bahrain', 'Oman']);
 const ARAB_COUNTRIES = new Set(['Egypt', 'Jordan', 'Morocco', 'Iraq', 'Lebanon', 'Tunisia', 'Algeria', 'Libya', 'Sudan', 'Yemen', 'Palestine', 'Syria']);
 const ASIAN_COUNTRIES = new Set(['India', 'Pakistan', 'Bangladesh', 'Indonesia', 'Malaysia', 'Philippines', 'Sri Lanka', 'Vietnam', 'Thailand', 'Singapore']);
@@ -83,7 +76,7 @@ export default function GuidePicker() {
             <CharacterPortrait guideKey={selected} anim="wave" animationKey={wave + 1} units={4.0} centerY={1.65} scale={1.05} />
           </motion.div>
           {chosen && (
-            <motion.div key={chosen.key + 'l'} initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.2 }} className="absolute bottom-2 start-1/2 w-[300px] -translate-x-1/2 rtl:translate-x-1/2 rounded-2xl border border-white/8 bg-night/85 px-4 py-3 text-center backdrop-blur-md">
+            <motion.div key={chosen.key + 'l'} initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.2 }} className="absolute bottom-2 start-1/2 w-[300px] -translate-x-1/2 rtl:translate-x-1/2 rounded-2xl border border-line bg-night/85 px-4 py-3 text-center backdrop-blur-md">
               <p className="text-[16px] font-extrabold">{chosen.name}</p>
               <p className="text-[12px] font-semibold text-violet">{chosen.title}</p>
               <p className="mt-1 text-[12px] leading-relaxed text-muted">{chosen.description}</p>
@@ -106,7 +99,7 @@ export default function GuidePicker() {
                 className={cn('relative flex flex-col items-center gap-1 rounded-2xl border px-2 py-2 transition-colors', active ? 'border-violet bg-brand/15' : 'border-transparent bg-white/3')}
               >
                 {g.key === suggested && <span className="absolute -top-2 rounded-full bg-gold px-1.5 text-[8px] font-black uppercase text-[#2a1d05]">{t('setup.suggested')}</span>}
-                <StaticAvatar id={GUIDE_AVATARS[g.key]} size={44} />
+                <Avatar src={`preset:${g.key}`} name={g.name} size={44} />
                 <span className={cn('text-[11px] font-semibold', active ? 'text-ink' : 'text-muted')}>{g.name}</span>
               </motion.button>
             );

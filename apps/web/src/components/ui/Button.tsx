@@ -18,14 +18,14 @@ export interface ButtonProps extends Omit<HTMLMotionProps<'button'>, 'ref' | 'ch
 }
 
 const variants: Record<Variant, string> = {
-  primary: 'bg-gradient-to-r from-brand to-violet text-white shadow-glow-brand border border-white/10',
+  primary: 'bg-gradient-to-r from-brand to-violet text-white shadow-glow-brand border border-line',
   secondary: 'bg-card-2 text-ink border border-line hover:border-brand/50',
-  ghost: 'bg-transparent text-muted hover:text-ink hover:bg-white/5',
-  gold: 'bg-gradient-to-r from-gold to-gold-2 text-[#2a1d05] font-bold shadow-glow-gold border border-white/20',
+  ghost: 'bg-transparent text-muted hover:text-ink hover:bg-card-2',
+  gold: 'bg-gradient-to-r from-gold to-gold-2 text-[#2a1d05] font-bold shadow-glow-gold border border-line',
   danger: 'bg-danger/15 text-danger border border-danger/30 hover:bg-danger/25',
-  outline: 'bg-transparent text-ink border border-line hover:bg-white/5',
+  outline: 'bg-transparent text-ink border border-line hover:bg-card-2',
   soft: 'bg-brand/15 text-violet border border-brand/30 hover:bg-brand/25',
-  aqua: 'bg-gradient-to-r from-aqua to-indigo text-[#061a22] font-semibold shadow-glow-aqua border border-white/10',
+  aqua: 'bg-gradient-to-r from-aqua to-indigo text-[#061a22] font-semibold shadow-glow-aqua border border-line',
 };
 
 const sizes: Record<Size, string> = {

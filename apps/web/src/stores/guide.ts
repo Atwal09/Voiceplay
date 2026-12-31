@@ -25,6 +25,8 @@ export interface GuideStep {
   highlight?: string;
   /** Where the character stands. */
   placement?: 'left' | 'right' | 'bottom' | 'center';
+  /** How the highlighted element is scrolled into view: centred, or at the top so the guide below stays clear. */
+  scroll?: 'center' | 'top';
   /** Called when leaving this step. */
   onLeave?: () => void;
   /** Auto advance after ms (optional). */
@@ -58,6 +60,10 @@ interface GuideState {
   /** opaque token so the 3D view can restart its entrance */
   session: number;
   highlight: string | null;
+  /** true while the speech bubble is still typing: the character talks */
+  speaking: boolean;
+  /** bounds of the highlighted element as fractions of the app frame: its centre is what the character points at */
+  target: { x: number; y: number; top: number; bottom: number } | null;
   start: (steps: GuideStep[], opts?: GuideOptions) => void;
   next: () => void;
   prev: () => void;
@@ -80,7 +86,7 @@ export const useGuideStore = create<GuideState>((set, get) => {
     const cb = skipped ? skipCb : completeCb;
     completeCb = null;
     skipCb = null;
-    set({ phase: 'exiting', highlight: null, open: true });
+    set({ phase: 'exiting', highlight: null, open: true, speaking: false, target: null });
     // If no view is mounted to report the exit, make sure we still close.
     setTimeout(() => {
       if (useGuideStore.getState().phase === 'exiting') set({ open: false, phase: 'closed', steps: [] });
@@ -99,6 +105,8 @@ export const useGuideStore = create<GuideState>((set, get) => {
     animationKey: 0,
     session: 0,
     highlight: null,
+    speaking: false,
+    target: null,
 
     start: (steps, opts) => {
       if (!steps.length) {

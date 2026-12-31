@@ -34,7 +34,7 @@ export function BottomNav() {
   const isActive = (to: string) => location.pathname.startsWith(to);
   return (
     <nav className="pointer-events-none absolute inset-x-0 bottom-0 z-40 pb-[env(safe-area-inset-bottom)]">
-      <div className="pointer-events-auto relative mx-auto grid h-[66px] w-full max-w-[480px] grid-cols-5 border-t border-white/8 bg-midnight px-1.5 pt-1 pb-1">
+      <div className="pointer-events-auto relative mx-auto grid h-[66px] w-full max-w-[480px] grid-cols-5 border-t border-line bg-[#fffdf8]/95 px-1.5 pt-1 pb-1 backdrop-blur-xl shadow-[0_-8px_30px_-18px_rgb(84_62_30/0.25)]">
         {tabs.map((tab) => {
           const active = isActive(tab.to);
           const Icon = tab.icon;
@@ -42,12 +42,12 @@ export function BottomNav() {
           return (
             <NavLink key={tab.to} to={tab.to} data-guide={`nav-${tab.key}`} className="relative flex min-w-0 flex-col items-center justify-center gap-1" style={{ viewTransitionName: `nav-${tab.key}` }}>
               {center ? (
-                <span className="-mt-4 grid h-[52px] w-[52px] shrink-0 place-items-center rounded-full bg-[#7955ed] text-white">
+                <span className="-mt-4 grid h-[52px] w-[52px] shrink-0 place-items-center rounded-full bg-brand text-white shadow-[0_0_0_4px_rgb(255_253_248/0.95),0_10px_24px_-8px_rgb(140_98_57/0.6)]">
                   <Icon className="h-5 w-5" strokeWidth={2.5} fill="currentColor" />
                 </span>
               ) : (
                 <motion.span
-                  animate={{ color: active ? '#28d8e7' : '#8e8d9d' }}
+                  animate={{ color: active ? '#8c6239' : '#8a7f6e' }}
                   transition={{ duration: 0.2, ease: 'easeOut' }}
                   className="grid h-5 w-5 place-items-center"
                 >
@@ -55,7 +55,7 @@ export function BottomNav() {
                 </motion.span>
               )}
               <motion.span
-                animate={{ color: active ? '#28d8e7' : '#8e8d9d' }}
+                animate={{ color: active ? '#8c6239' : '#8a7f6e' }}
                 transition={{ duration: 0.2, ease: 'easeOut' }}
                 className="text-[10px] font-semibold leading-none"
               >
@@ -65,7 +65,7 @@ export function BottomNav() {
                 <motion.span
                   layoutId="bottom-nav-indicator"
                   transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                  className="absolute bottom-[1px] h-[3px] w-3 rounded-full bg-[#28d8e7]"
+                  className="absolute bottom-[1px] h-[3px] w-3 rounded-full bg-brand"
                 />
               )}
               {tab.key === 'messages' && unread > 0 && (
@@ -89,7 +89,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
     <div className="absolute inset-0 flex flex-col">
       <main className="relative flex-1 overflow-y-auto no-scrollbar">
         <AnimatePresence mode="wait" initial={false}>
-          <motion.div key={location.pathname.split('/').slice(0, 4).join('/')} className={cn('absolute inset-0 overflow-y-auto no-scrollbar', isHome && 'bg-midnight', isHome && 'pb-[calc(66px+env(safe-area-inset-bottom))]', !inRoom && !isHome && 'pb-[calc(92px+env(safe-area-inset-bottom))]')} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }} transition={{ duration: 0.22 }}>
+          <motion.div key={location.pathname.split('/').slice(0, 4).join('/')} className={cn('absolute inset-0 overflow-y-auto no-scrollbar', isHome && 'bg-midnight', !inRoom && !isHome && 'pb-[calc(92px+env(safe-area-inset-bottom))]')} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }} transition={{ duration: 0.22 }}>
             {children ?? <Outlet />}
           </motion.div>
         </AnimatePresence>

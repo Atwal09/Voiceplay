@@ -10,7 +10,7 @@ import { LevelRing, ProgressBar, CoinIcon, GemIcon } from '@/components/ui/Primi
 import { Button } from '@/components/ui/Button';
 import { sfx } from '@/lib/audio';
 
-const CONFETTI_COLORS = ['#B66AFF', '#27D8E8', '#F5C45E', '#F06472', '#39C98A', '#FFFFFF'];
+const CONFETTI_COLORS = ['#b5854f', '#2f8a83', '#F5C45E', '#F06472', '#39C98A', '#FFFFFF'];
 
 function CssConfetti({ count = 60 }: { count?: number }) {
   const pieces = useMemo(
@@ -73,8 +73,8 @@ export function LevelUpOverlay() {
           exit={{ opacity: 0 }}
           onClick={hide}
         >
-          <div className="absolute inset-0 bg-[#07050d]/80 backdrop-blur-sm" />
-          <div className="absolute inset-0" style={{ background: 'radial-gradient(50% 45% at 50% 45%, rgba(146,59,255,0.35), transparent 70%)' }} />
+          <div className="absolute inset-0 bg-[#3e3220]/55 backdrop-blur-sm" />
+          <div className="absolute inset-0" style={{ background: 'radial-gradient(50% 45% at 50% 45%, rgba(185,138,60,0.3), transparent 70%)' }} />
           {burst > 0 && <CssConfetti key={burst} />}
 
           <div className="relative h-[300px] w-[300px]">
@@ -131,7 +131,7 @@ export function AchievementToast() {
       {a && (
         <motion.div
           key={`${a.key}-${Date.now()}`}
-          className="absolute top-[calc(env(safe-area-inset-top)+70px)] start-4 end-4 z-[84] mx-auto max-w-[380px] overflow-hidden rounded-2xl border border-gold/40 bg-[#2a2140]/95 p-3 shadow-[0_20px_50px_-16px_rgba(245,196,94,0.5)] backdrop-blur-xl"
+          className="absolute top-[calc(env(safe-area-inset-top)+70px)] start-4 end-4 z-[84] mx-auto max-w-[380px] overflow-hidden rounded-2xl border border-gold/40 bg-white/95 p-3 shadow-[0_20px_50px_-16px_rgba(245,196,94,0.5)] backdrop-blur-xl"
           initial={{ y: -80, opacity: 0, scale: 0.9 }}
           animate={{ y: 0, opacity: 1, scale: 1 }}
           exit={{ y: -40, opacity: 0, scale: 0.95 }}

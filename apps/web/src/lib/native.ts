@@ -12,8 +12,8 @@ export const isNativeApp = () => Capacitor.isNativePlatform();
 export async function initNativeApp() {
   if (!isNativeApp()) return;
   const [{ App }, { StatusBar, Style }] = await Promise.all([import('@capacitor/app'), import('@capacitor/status-bar')]);
-  await StatusBar.setStyle({ style: Style.Dark }).catch(() => {}); // light icons on a dark background
-  await StatusBar.setBackgroundColor({ color: '#100D1B' }).catch(() => {});
+  await StatusBar.setStyle({ style: Style.Light }).catch(() => {}); // dark icons on a cream background
+  await StatusBar.setBackgroundColor({ color: '#FDFBF6' }).catch(() => {});
   await App.addListener('backButton', () => {
     if (closeTopOverlay()) return;
     // react-router keeps the app's own position in history.state.idx (0 = first screen).

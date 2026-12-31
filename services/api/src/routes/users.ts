@@ -118,7 +118,8 @@ router.patch('/me', validate(patchMeSchema), asyncHandler(async (req, res) => {
     const isUploadedImage = imageValue.startsWith(`${config.publicUrl}/uploads/`);
     const isGuidePreset = imageValue.startsWith('preset:');
     const isStaticAvatar = key === 'avatarUrl' && /^avatar:(male|female)-[1-4]$/.test(imageValue);
-    if ((key === 'avatarUrl' || key === 'coverUrl') && !isUploadedImage && !isGuidePreset && !isStaticAvatar) {
+    const isCataloguePortrait = key === 'avatarUrl' && /^photo:p(0[1-9]|1[0-4])$/.test(imageValue);
+    if ((key === 'avatarUrl' || key === 'coverUrl') && !isUploadedImage && !isGuidePreset && !isStaticAvatar && !isCataloguePortrait) {
       throw ApiError.unprocessable('Invalid image', 'validation_error');
     }
     if ((key === 'dateOfBirth') && value) {

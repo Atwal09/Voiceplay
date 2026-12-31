@@ -8,34 +8,6 @@ import { ensureSettings, setSetting } from '../lib/settings.js';
 import { hashPassword } from '../lib/auth.js';
 import { newId, newPublicId } from '../lib/events.js';
 
-/* ------------------------- artwork generators ----------------------- */
-function avatarSvg(c1: string, c2: string, skin: string, hair: string, initial: string) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
-  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs>
-  <rect width="200" height="200" fill="url(#g)"/>
-  <circle cx="100" cy="150" r="58" fill="#1d1830" opacity="0.35"/>
-  <circle cx="100" cy="86" r="40" fill="${skin}"/>
-  <path d="M60 86c0-30 18-46 40-46s40 16 40 46c0-6-10-26-40-26s-40 20-40 26z" fill="${hair}"/>
-  <circle cx="86" cy="90" r="4" fill="#1b1430"/><circle cx="114" cy="90" r="4" fill="#1b1430"/>
-  <path d="M90 106q10 8 20 0" stroke="#1b1430" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-  <circle cx="160" cy="40" r="2" fill="#fff" opacity="0.8"/><circle cx="36" cy="60" r="1.5" fill="#fff" opacity="0.7"/><circle cx="150" cy="150" r="1.5" fill="#fff" opacity="0.6"/>
-  <text x="100" y="196" text-anchor="middle" font-family="sans-serif" font-size="9" fill="#fff" opacity="0.0">${initial}</text>
-</svg>`;
-}
-
-function coverSvg(c1: string, c2: string, accent: string, label: string) {
-  const stars = Array.from({ length: 18 }, () => `<circle cx="${Math.floor(Math.random() * 800)}" cy="${Math.floor(Math.random() * 400)}" r="${(Math.random() * 2 + 0.6).toFixed(1)}" fill="#fff" opacity="${(Math.random() * 0.6 + 0.3).toFixed(2)}"/>`).join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" width="800" height="400">
-  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient>
-  <radialGradient id="r" cx="0.8" cy="0.2" r="0.6"><stop offset="0" stop-color="${accent}" stop-opacity="0.55"/><stop offset="1" stop-color="${accent}" stop-opacity="0"/></radialGradient></defs>
-  <rect width="800" height="400" fill="url(#g)"/><rect width="800" height="400" fill="url(#r)"/>${stars}
-  <path d="M0 300q100-60 200-20t200-10 200 30 200-40v140H0z" fill="#0b0816" opacity="0.35"/>
-  <path d="M0 330q120-50 240-10t220 10 180-20 160 20v70H0z" fill="#0b0816" opacity="0.5"/>
-  <circle cx="620" cy="120" r="46" fill="${accent}" opacity="0.25"/><circle cx="620" cy="120" r="30" fill="${accent}" opacity="0.35"/>
-</svg>`;
-}
-
-/* ------------------------------ data -------------------------------- */
 const ROOM_CATEGORIES = [
   ['Music', 'music', '🎵', '#923BFF'],
   ['Gaming', 'gaming', '🎮', '#27D8E8'],
@@ -154,26 +126,30 @@ const WORDS: Array<[word: string, hint: string]> = [
   ['voice', 'Sound produced by speaking'], ['music', 'Organized sound that pleases the ear'], ['friend', 'Someone you trust and enjoy'], ['planet', 'Orbits a star'], ['ocean', 'Vast salt water body'], ['rocket', 'Flies to space'], ['dragon', 'Fire-breathing legend'], ['castle', 'Fortress with towers'], ['guitar', 'Six-string instrument'], ['wizard', 'Casts spells'], ['summer', 'Warmest season'], ['winter', 'Coldest season'], ['camera', 'Captures photos'], ['bicycle', 'Two wheels, no engine'], ['chocolate', 'Sweet brown treat'], ['diamond', 'Hardest natural gem'], ['elephant', 'Largest land animal'], ['festival', 'Celebration with music and lights'], ['galaxy', 'Billions of stars'], ['harvest', 'Gathering crops'], ['island', 'Land surrounded by water'], ['jungle', 'Dense tropical forest'], ['kitchen', 'Where food is cooked'], ['lantern', 'Holds a light'], ['meadow', 'Grassy field'], ['notebook', 'You write in it'], ['octopus', 'Eight arms'], ['penguin', 'Flightless bird from the ice'], ['quartz', 'Common crystal'], ['rainbow', 'Colors after rain'], ['sandwich', 'Food between slices of bread'], ['telescope', 'Looks at stars'], ['umbrella', 'Keeps you dry'], ['volcano', 'Erupts with lava'], ['waterfall', 'Falling river'], ['yogurt', 'Creamy dairy food'], ['zebra', 'Striped horse'], ['anchor', 'Stops a boat'], ['butterfly', 'Colorful flying insect'], ['candle', 'Wax with a flame'], ['dolphin', 'Smart sea mammal'], ['engine', 'Makes a car move'], ['feather', 'Light and found on birds'], ['glacier', 'Slow-moving ice'], ['helmet', 'Protects your head'], ['invoice', 'Bill to be paid'], ['jacket', 'Worn on top'], ['kangaroo', 'Hopping Australian'], ['ladder', 'Helps you climb'], ['magnet', 'Attracts metal'], ['necklace', 'Worn around the neck'], ['orchard', 'Where fruit trees grow'], ['pirate', 'Sails the seas for treasure'], ['quiver', 'Holds arrows'], ['rabbit', 'Long-eared hopper'], ['sailboat', 'Powered by wind'], ['treasure', 'Hidden riches'], ['unicorn', 'Horned mythical horse'], ['village', 'Small town'], ['windmill', 'Turns wind into power'],
 ];
 
-type DemoUser = { key: string; nickname: string; username: string; c1: string; c2: string; skin: string; hair: string; country: string; language: string; gender: 'male' | 'female'; bio: string; guide: string };
+type DemoUser = { key: string; nickname: string; username: string; photo: string; cover: string; country: string; language: string; gender: 'male' | 'female'; bio: string; guide: string };
 const DEMO_USERS: DemoUser[] = [
-  { key: 'layla', nickname: 'Layla', username: 'layla', c1: '#923BFF', c2: '#F06472', skin: '#F6CFB3', hair: '#3A2440', country: 'Egypt', language: 'ar', gender: 'female', bio: 'Singing under the stars 🎶 Join my room!', guide: 'noor' },
-  { key: 'omar', nickname: 'Omar', username: 'omar', c1: '#27D8E8', c2: '#5269D9', skin: '#D9A27A', hair: '#1F1A2E', country: 'Saudi Arabia', language: 'ar', gender: 'male', bio: 'Hosting stories & late-night talks', guide: 'omar' },
-  { key: 'zayn', nickname: 'Zayn', username: 'zayn', c1: '#F5C45E', c2: '#F06472', skin: '#E8B58C', hair: '#2B2140', country: 'United Arab Emirates', language: 'en', gender: 'male', bio: 'Gamer. Coffee. Chaos.', guide: 'zayn' },
-  { key: 'sara', nickname: 'Sara', username: 'sara', c1: '#B66AFF', c2: '#27D8E8', skin: '#FFD9C0', hair: '#7C4DFF', country: 'Jordan', language: 'ar', gender: 'female', bio: 'Language exchange every evening 🌍', guide: 'luna' },
-  { key: 'adam', nickname: 'Adam', username: 'adam', c1: '#39C98A', c2: '#27D8E8', skin: '#E8B58C', hair: '#4A3320', country: 'Morocco', language: 'ar', gender: 'male', bio: 'Quiz master. Beat me if you can.', guide: 'ember' },
-  { key: 'nour', nickname: 'Nour', username: 'nour', c1: '#F06472', c2: '#F5C45E', skin: '#F6CFB3', hair: '#2B2140', country: 'Qatar', language: 'ar', gender: 'female', bio: 'Poetry, calm voices and good company', guide: 'noor' },
-  { key: 'leo', nickname: 'Leo', username: 'leo', c1: '#5269D9', c2: '#923BFF', skin: '#E8B58C', hair: '#C9A0FF', country: 'United Kingdom', language: 'en', gender: 'male', bio: 'Movies, music and long conversations', guide: 'zayn' },
-  { key: 'mira', nickname: 'Mira', username: 'mira', c1: '#D8AD55', c2: '#B66AFF', skin: '#FFD9C0', hair: '#F5C45E', country: 'Kuwait', language: 'ar', gender: 'female', bio: 'Karaoke nights ✨ come sing with me', guide: 'luna' },
+  { key: 'layla', nickname: 'Layla', username: 'layla', photo: 'p12', cover: 'music', country: 'Egypt', language: 'ar', gender: 'female', bio: 'Singing under the stars 🎶 Join my room!', guide: 'noor' },
+  { key: 'omar', nickname: 'Omar', username: 'omar', photo: 'p03', cover: 'lounge', country: 'Saudi Arabia', language: 'ar', gender: 'male', bio: 'Hosting stories & late-night talks', guide: 'omar' },
+  { key: 'zayn', nickname: 'Zayn', username: 'zayn', photo: 'p01', cover: 'gaming', country: 'United Arab Emirates', language: 'en', gender: 'male', bio: 'Gamer. Coffee. Chaos.', guide: 'zayn' },
+  { key: 'sara', nickname: 'Sara', username: 'sara', photo: 'p13', cover: 'language', country: 'Jordan', language: 'ar', gender: 'female', bio: 'Language exchange every evening 🌍', guide: 'luna' },
+  { key: 'adam', nickname: 'Adam', username: 'adam', photo: 'p04', cover: 'night', country: 'Morocco', language: 'ar', gender: 'male', bio: 'Quiz master. Beat me if you can.', guide: 'ember' },
+  { key: 'nour', nickname: 'Nour', username: 'nour', photo: 'p14', cover: 'night', country: 'Qatar', language: 'ar', gender: 'female', bio: 'Poetry, calm voices and good company', guide: 'noor' },
+  { key: 'leo', nickname: 'Leo', username: 'leo', photo: 'p05', cover: 'gaming', country: 'United Kingdom', language: 'en', gender: 'male', bio: 'Movies, music and long conversations', guide: 'zayn' },
+  { key: 'mira', nickname: 'Mira', username: 'mira', photo: 'p07', cover: 'karaoke', country: 'Kuwait', language: 'ar', gender: 'female', bio: 'Karaoke nights ✨ come sing with me', guide: 'luna' },
 ];
 
-const DEMO_ROOMS: Array<[owner: string, name: string, description: string, category: string, c1: string, c2: string, accent: string, tags: string[], bg: string]> = [
-  ['layla', 'Midnight Melodies 🎶', 'Layla sings your favourite Arabic and English songs. Mic is open for everyone.', 'music', '#3b1d6e', '#1a1240', '#923BFF', ['singing', 'chill'], 'nebula'],
-  ['omar', 'Omar\'s Majlis', 'Stories, poetry and late-night conversation. Everyone is welcome.', 'story', '#1f3b5e', '#141a40', '#27D8E8', ['stories', 'arabic'], 'ocean'],
-  ['zayn', 'Game On 🎮', 'Quiz battles and challenges while we hang out in voice.', 'gaming', '#5e1f3b', '#2a1240', '#F06472', ['games', 'quiz'], 'sunset'],
-  ['sara', 'Language Exchange 🌍', 'Practice English and Arabic with friendly people.', 'language', '#1f5e4a', '#12402e', '#39C98A', ['english', 'arabic'], 'forest'],
-  ['mira', 'Karaoke Night ✨', 'Grab the mic and sing your heart out.', 'karaoke', '#5e4a1f', '#3a2a12', '#F5C45E', ['singing'], 'gold'],
-  ['adam', 'Quiz Arena 🧠', 'Daily quiz battles. Winner takes the glory.', 'gaming', '#3b1d6e', '#0f1a3a', '#5269D9', ['quiz', 'trivia'], 'aurora'],
+// owner, name, description, category, tags, stage background. Covers are the app's built-in photo themes (one per category).
+const DEMO_ROOMS: Array<[owner: string, name: string, description: string, category: string, tags: string[], bg: string]> = [
+  ['layla', 'Midnight Melodies 🎶', 'Layla sings your favourite Arabic and English songs. Mic is open for everyone.', 'music', ['singing', 'chill'], 'nebula'],
+  ['omar', 'Omar\'s Majlis', 'Stories, poetry and late-night conversation. Everyone is welcome.', 'story', ['stories', 'arabic'], 'ocean'],
+  ['zayn', 'Game On 🎮', 'Quiz battles and challenges while we hang out in voice.', 'gaming', ['games', 'quiz'], 'sunset'],
+  ['sara', 'Language Exchange 🌍', 'Practice English and Arabic with friendly people.', 'language', ['english', 'arabic'], 'forest'],
+  ['mira', 'Karaoke Night ✨', 'Grab the mic and sing your heart out.', 'karaoke', ['singing'], 'gold'],
+  ['adam', 'Quiz Arena 🧠', 'Daily quiz battles. Winner takes the glory.', 'gaming', ['quiz', 'trivia'], 'aurora'],
 ];
+
+// Must match CATEGORY_COVERS in apps/web/src/components/rooms/RoomVisuals.tsx.
+const CATEGORY_COVERS: Record<string, string> = { music: 'music', gaming: 'gaming', casual: 'lounge', language: 'language', karaoke: 'karaoke', story: 'lounge', poetry: 'night', sports: 'gaming', movies: 'night' };
 
 async function seed() {
   const db = await createPool();
@@ -232,12 +208,12 @@ async function seed() {
     );
   }
 
-  // Banners
-  await one("update banners set is_active = false");
+  // Banners are managed by administrators (image, dates, visibility), so seeding only adds the
+  // starter entries once and never overwrites what an admin has changed since.
   for (const [title, subtitle, art, actionType, actionValue, sort] of BANNERS) {
     await one(
       `insert into banners (id, title, subtitle, art_key, action_type, action_value, sort_order, is_active) values ($1, $2, $3, $4, $5, $6, $7, true)
-       on conflict (title) do update set subtitle = excluded.subtitle, art_key = excluded.art_key, action_type = excluded.action_type, action_value = excluded.action_value, sort_order = excluded.sort_order, is_active = true`,
+       on conflict (title) do nothing`,
       [newId(), title, subtitle, art, actionType, actionValue, sort],
     );
   }
@@ -269,9 +245,9 @@ async function seed() {
   const userIds = new Map<string, string>();
   const passwordHash = await hashPassword('Demo1234!');
   for (const u of DEMO_USERS) {
-    const avatarPath = path.join(config.uploadsDir, 'avatars', `demo-${u.key}.svg`);
-    fs.writeFileSync(avatarPath, avatarSvg(u.c1, u.c2, u.skin, u.hair, u.nickname[0]));
-    const avatarUrl = `${config.publicUrl}/uploads/avatars/demo-${u.key}.svg`;
+    // Portraits come from the app's built-in catalogue; covers are its built-in photo themes.
+    const avatarUrl = `photo:${u.photo}`;
+    const coverUrl = `preset:profile-cover-${u.cover}`;
     const dob = new Date(Date.now() - (20 + Math.floor(Math.random() * 10)) * 365.25 * 24 * 3600 * 1000).toISOString().slice(0, 10);
     const existing = await one<{ id: string }>('select id from users where username = $1', [u.username]);
     let id: string;
@@ -279,28 +255,31 @@ async function seed() {
       id = existing.id;
       await one(
         'update users set nickname = $2, avatar_url = $3, bio = $4, country = $5, language = $6, gender = $7, guide_key = $8, date_of_birth = $9, cover_url = $10, is_host = true, coins = greatest(coins, 5000), gems = greatest(gems, 500), level = greatest(level, $11), xp = greatest(xp, $12), email_verified_at = now(), onboarding_completed_at = now() where id = $1',
-        [id, u.nickname, avatarUrl, u.bio, u.country, u.language, u.gender, u.guide, dob, `${config.publicUrl}/uploads/covers/demo-${u.key}.svg`, 3 + Math.floor(Math.random() * 20), 400 + Math.floor(Math.random() * 3000)],
+        [id, u.nickname, avatarUrl, u.bio, u.country, u.language, u.gender, u.guide, dob, coverUrl, 3 + Math.floor(Math.random() * 20), 400 + Math.floor(Math.random() * 3000)],
       );
     } else {
       id = newId();
       await one(
         `insert into users (id, public_id, email, email_verified_at, password_hash, username, nickname, avatar_url, cover_url, date_of_birth, gender, country, language, bio, guide_key, is_host, coins, gems, level, xp, onboarding_completed_at, last_seen_at)
          values ($1, $2, $3, now(), $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, true, 5000, 500, $15, $16, now(), now())`,
-        [id, newPublicId(), `${u.key}@demo.voiceplay.app`, passwordHash, u.username, u.nickname, avatarUrl, `${config.publicUrl}/uploads/covers/demo-${u.key}.svg`, dob, u.gender, u.country, u.language, u.bio, u.guide, 3 + Math.floor(Math.random() * 20), 400 + Math.floor(Math.random() * 3000)],
+        [id, newPublicId(), `${u.key}@demo.voiceplay.app`, passwordHash, u.username, u.nickname, avatarUrl, coverUrl, dob, u.gender, u.country, u.language, u.bio, u.guide, 3 + Math.floor(Math.random() * 20), 400 + Math.floor(Math.random() * 3000)],
       );
     }
-    fs.writeFileSync(path.join(config.uploadsDir, 'covers', `demo-${u.key}.svg`), coverSvg(u.c1, u.c2, '#ffffff', u.nickname));
     userIds.set(u.key, id);
   }
 
-  // Demo rooms
-  for (const [ownerKey, name, description, category, c1, c2, accent, tags, bg] of DEMO_ROOMS) {
-    const coverPath = path.join(config.uploadsDir, 'covers', `room-${ownerKey}.svg`);
-    fs.writeFileSync(coverPath, coverSvg(c1, c2, accent, name));
-    const coverUrl = `${config.publicUrl}/uploads/covers/room-${ownerKey}.svg`;
+  // Demo rooms: the cover is one of the app's built-in photo themes that matches the category.
+  for (const [ownerKey, name, description, category, tags, bg] of DEMO_ROOMS) {
+    const coverUrl = `preset:room-cover-${CATEGORY_COVERS[category] ?? 'lounge'}`;
     const existing = await one<{ id: string }>('select id from rooms where owner_id = $1 and name = $2', [userIds.get(ownerKey), name]);
     if (existing) {
-      await one('update rooms set description = $2, cover_url = $3, background_key = $4, category_id = $5, tags = $6 where id = $1', [existing.id, description, coverUrl, bg, categoryIds.get(category), tags]);
+      // Only a cover that is still the old generated artwork is replaced; an owner's own choice or upload is kept.
+      await one(
+        `update rooms set description = $2, background_key = $4, category_id = $5, tags = $6,
+            cover_url = case when cover_url like '%/uploads/covers/room-%.svg' then $3 else cover_url end
+          where id = $1`,
+        [existing.id, description, coverUrl, bg, categoryIds.get(category), tags],
+      );
     } else {
       await one(
         `insert into rooms (id, owner_id, name, description, cover_url, background_key, category_id, tags, is_private, capacity, max_mics)

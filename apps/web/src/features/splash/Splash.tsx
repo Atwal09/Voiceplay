@@ -87,7 +87,7 @@ export default function Splash({ standalone = false }: { standalone?: boolean })
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.8 }} className="text-[12px] text-muted">
           {status === 'restoring' ? t('splash.loading') : ' '}
         </motion.div>
-        <div className="h-1 w-28 overflow-hidden rounded-full bg-white/10">
+        <div className="h-1 w-28 overflow-hidden rounded-full bg-card-2">
           <motion.div className="h-full rounded-full bg-gradient-to-r from-brand via-violet to-gold" initial={{ x: '-100%' }} animate={{ x: exit ? '100%' : '0%' }} transition={{ duration: exit ? 0.5 : 1.8, ease: 'easeInOut' }} />
         </div>
       </div>
@@ -102,19 +102,19 @@ export function Logo({ size = 44 }: { size?: number }) {
     <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden>
       <defs>
         <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#D3B6FF" />
-          <stop offset="1" stopColor="#923BFF" />
+          <stop offset="0" stopColor="#F1DDB6" />
+          <stop offset="1" stopColor="#8c6239" />
         </linearGradient>
         <linearGradient id="cg" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#FFE29A" />
           <stop offset="1" stopColor="#D8AD55" />
         </linearGradient>
       </defs>
-      <rect width="64" height="64" rx="18" fill="#1B1430" stroke="#322A4D" />
+      <rect width="64" height="64" rx="18" fill="#FDFBF6" stroke="#E2D7C2" />
       <rect x="21" y="15" width="22" height="28" rx="11" fill="url(#lg)" />
-      <rect x="15" y="27" width="6" height="12" rx="3" fill="#B66AFF" />
-      <rect x="43" y="27" width="6" height="12" rx="3" fill="#B66AFF" />
-      <rect x="27" y="42" width="10" height="9" rx="4" fill="#B66AFF" />
+      <rect x="15" y="27" width="6" height="12" rx="3" fill="#b5854f" />
+      <rect x="43" y="27" width="6" height="12" rx="3" fill="#b5854f" />
+      <rect x="27" y="42" width="10" height="9" rx="4" fill="#b5854f" />
       <circle cx="47" cy="45" r="9" fill="url(#cg)" />
       <circle cx="47" cy="45" r="5.5" fill="none" stroke="#FFF3CF" strokeWidth="1.5" opacity="0.8" />
     </svg>

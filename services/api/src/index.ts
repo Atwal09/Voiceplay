@@ -23,6 +23,7 @@ import rewardRoutes from './routes/rewards.js';
 import leaderboardRoutes from './routes/leaderboards.js';
 import notificationRoutes from './routes/notifications.js';
 import configRoutes, { clearConfigCache } from './routes/config.js';
+import adminRoutes from './routes/admin.js';
 import { createRealtime } from './realtime/index.js';
 
 async function main() {
@@ -33,6 +34,7 @@ async function main() {
   fs.mkdirSync(config.uploadsDir, { recursive: true });
   fs.mkdirSync(`${config.uploadsDir}/avatars`, { recursive: true });
   fs.mkdirSync(`${config.uploadsDir}/covers`, { recursive: true });
+  fs.mkdirSync(`${config.uploadsDir}/banners`, { recursive: true });
 
   const app = express();
   app.disable('x-powered-by');
@@ -68,6 +70,7 @@ async function main() {
   api.use('/leaderboards', leaderboardRoutes);
   api.use('/notifications', notificationRoutes);
   api.use('/config', configRoutes);
+  api.use('/admin', adminRoutes);
 
   // Voice provider credentials. Mesh WebRTC needs only public STUN servers.
   api.post('/voice/token', requireAuth, async (req: Request, res: Response) => {

@@ -9,7 +9,7 @@ import { useBackOverlay } from '@/components/ui/Overlays';
 import { cn } from '@/lib/utils';
 import { sfx } from '@/lib/audio';
 
-/** Typewriter text for the speech bubble. */
+/** Typewriter text for the speech bubble. While it types, the guide is speaking. */
 function TypedText({ text, speed = 18, onDone }: { text: string; speed?: number; onDone?: () => void }) {
   const [shown, setShown] = useState(0);
   const reduce = useAppStore((s) => s.reducedMotion);
@@ -20,6 +20,7 @@ function TypedText({ text, speed = 18, onDone }: { text: string; speed?: number;
       onDone?.();
       return;
     }
+    useGuideStore.setState({ speaking: true });
     let i = 0;
     let last = 0;
     let raf = 0;
@@ -31,17 +32,23 @@ function TypedText({ text, speed = 18, onDone }: { text: string; speed?: number;
         if (i % 3 === 0) sfx.tick();
       }
       if (i < text.length) raf = requestAnimationFrame(tick);
-      else onDone?.();
+      else {
+        useGuideStore.setState({ speaking: false });
+        onDone?.();
+      }
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      useGuideStore.setState({ speaking: false });
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [text, speed, reduce]);
   return <span>{text.slice(0, shown)}</span>;
 }
 
-/** Dimmed layer with a glowing cut-out around a target element. */
-function Spotlight({ selector }: { selector: string }) {
+/** Dimmed layer with a glowing cut-out around a target element. Its bounds are published so the guide can point at it. */
+function Spotlight({ selector, scroll = 'center' }: { selector: string; scroll?: 'center' | 'top' }) {
   const [rect, setRect] = useState<DOMRect | null>(null);
   const reduce = useAppStore((s) => s.reducedMotion);
   useLayoutEffect(() => {
@@ -50,28 +57,33 @@ function Spotlight({ selector }: { selector: string }) {
     const el = frame.querySelector<HTMLElement>(selector);
     if (!el) {
       setRect(null);
+      useGuideStore.setState({ target: null });
       return;
     }
     const update = () => {
       const r = el.getBoundingClientRect();
       const f = frame.getBoundingClientRect();
       setRect(new DOMRect(r.left - f.left, r.top - f.top, r.width, r.height));
+      const next = { x: (r.left - f.left + r.width / 2) / f.width, y: (r.top - f.top + r.height / 2) / f.height, top: (r.top - f.top) / f.height, bottom: (r.bottom - f.top) / f.height };
+      const cur = useGuideStore.getState().target;
+      if (!cur || Math.abs(cur.x - next.x) > 0.003 || Math.abs(cur.y - next.y) > 0.003) useGuideStore.setState({ target: next });
     };
     update();
     // The page underneath scrolls, so bring the target into view and follow it while it moves.
-    el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+    el.scrollIntoView({ block: scroll, inline: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
     const ro = new ResizeObserver(update);
     ro.observe(el);
     frame.addEventListener('scroll', update, true);
-    const timers = [120, 300, 520, 800].map((ms) => setTimeout(update, ms));
+    const timers = [120, 300, 520, 800, 1400].map((ms) => setTimeout(update, ms));
     return () => {
       ro.disconnect();
       frame.removeEventListener('scroll', update, true);
       timers.forEach(clearTimeout);
+      useGuideStore.setState({ target: null });
     };
-  }, [selector, reduce]);
+  }, [selector, scroll, reduce]);
 
-  if (!rect) return <div className="absolute inset-0 z-[55] bg-[#07050d]/60" />;
+  if (!rect) return <div className="absolute inset-0 z-[55] bg-[#3e3220]/35" />;
   const pad = 8;
   const style = { left: rect.left - pad, top: rect.top - pad, width: rect.width + pad * 2, height: rect.height + pad * 2 };
   return (
@@ -83,7 +95,7 @@ function Spotlight({ selector }: { selector: string }) {
         className="absolute rounded-2xl"
         style={{
           ...style,
-          boxShadow: '0 0 0 9999px rgba(7,5,13,0.72), 0 0 0 2px #B66AFF, 0 0 28px 4px rgba(146,59,255,0.55), inset 0 0 24px rgba(182,106,255,0.25)',
+          boxShadow: '0 0 0 9999px rgba(62,50,32,0.62), 0 0 0 2px #b5854f, 0 0 28px 4px rgba(185,133,79,0.5), inset 0 0 24px rgba(185,133,79,0.2)',
         }}
       >
         <motion.div
@@ -104,7 +116,6 @@ export function GuideOverlay() {
   const { t } = useTranslation();
   const guide = useGuideStore();
   const reduce = useAppStore((s) => s.reducedMotion);
-  const me = useAppStore((s) => s.lang); // re-render on language switch
   useBackOverlay(guide.open, () => useGuideStore.getState().skip());
 
   if (!guide.open) return null;
@@ -115,6 +126,8 @@ export function GuideOverlay() {
   const showControls = guide.controls && guide.phase === 'talking';
   const isLast = guide.index >= guide.steps.length - 1;
   const anim = guide.phase === 'talking' ? guide.animation : 'idle';
+  // The bubble sits just under the spotlighted element, always above the guide's head and on the far side of the screen.
+  const bubbleTop = guide.target ? Math.min(0.36, Math.max(0.12, guide.target.bottom + 0.03)) : 0.16;
 
   const bubble = (
     <motion.div
@@ -127,12 +140,12 @@ export function GuideOverlay() {
         'absolute z-[58]',
         // Above the character's head when it stands centre-stage, otherwise the top corner opposite it
         // (physical sides: `placement` already names the side of the screen the guide stands on).
-        isLow ? 'bottom-[57%] left-1/2 w-[min(80%,320px)] -translate-x-1/2' : isLeft ? 'left-[36%] top-[16%] w-[min(62%,300px)]' : 'right-[36%] top-[16%] w-[min(62%,300px)]',
+        isLow ? 'bottom-[57%] left-1/2 w-[min(80%,320px)] -translate-x-1/2' : isLeft ? 'left-[36%] w-[min(62%,300px)]' : 'right-[36%] w-[min(62%,300px)]',
       )}
-      style={isLow ? { transform: undefined } : undefined}
+      style={isLow ? { transform: undefined } : { top: `${bubbleTop * 100}%` }}
     >
-      <div className="relative rounded-3xl border border-brand/40 bg-[#1d1633]/95 px-5 py-4 shadow-[0_20px_50px_-20px_rgba(0,0,0,0.8)] backdrop-blur-md">
-        <span className="absolute top-6 h-4 w-4 rotate-45 border-b border-e border-brand/40 bg-[#1d1633]" style={isLow ? { bottom: -8, top: 'auto', left: '50%', marginLeft: -8, transform: 'rotate(45deg)' } : isLeft ? { left: -8, transform: 'rotate(45deg)' } : { right: -8, transform: 'rotate(45deg)' }} />
+      <div className="relative rounded-3xl border border-brand/40 bg-white/95 px-5 py-4 shadow-[0_20px_50px_-20px_rgba(0,0,0,0.8)] backdrop-blur-md">
+        <span className="absolute top-6 h-4 w-4 rotate-45 border-b border-e border-brand/40 bg-white" style={isLow ? { bottom: -8, top: 'auto', left: '50%', marginLeft: -8, transform: 'rotate(45deg)' } : isLeft ? { left: -8, transform: 'rotate(45deg)' } : { right: -8, transform: 'rotate(45deg)' }} />
         <p className="text-[15px] font-medium leading-relaxed text-ink min-h-[44px]">
           <TypedText text={step?.text ?? ''} />
         </p>
@@ -164,8 +177,8 @@ export function GuideOverlay() {
 
   return (
     <>
-      <AnimatePresence>{guide.phase !== 'entering' && step?.highlight && <Spotlight key={step.highlight} selector={step.highlight} />}</AnimatePresence>
-      {guide.phase !== 'entering' && !step?.highlight && <div className="absolute inset-0 z-[52] bg-[#07050d]/35" />}
+      <AnimatePresence>{guide.phase !== 'entering' && step?.highlight && <Spotlight key={step.highlight} selector={step.highlight} scroll={step.scroll} />}</AnimatePresence>
+      {guide.phase !== 'entering' && !step?.highlight && <div className="absolute inset-0 z-[52] bg-[#3e3220]/20" />}
       <div key={guide.session} className="absolute inset-0 z-[56]">
         <CharacterCanvas
           guideKey={guide.guideKey}

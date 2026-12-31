@@ -100,10 +100,10 @@ export function Chip({ children, color, className, onClick, active }: { children
 }
 
 /* --------------------------- Progress bar --------------------------- */
-export function ProgressBar({ value, color = '#923BFF', className, height = 8, glow }: { value: number; color?: string; className?: string; height?: number; glow?: boolean }) {
+export function ProgressBar({ value, color = '#8c6239', className, height = 8, glow }: { value: number; color?: string; className?: string; height?: number; glow?: boolean }) {
   const v = Math.max(0, Math.min(1, value));
   return (
-    <div className={cn('w-full overflow-hidden rounded-full bg-white/8', className)} style={{ height }}>
+    <div className={cn('w-full overflow-hidden rounded-full bg-card-2', className)} style={{ height }}>
       <motion.div
         className="h-full rounded-full"
         initial={{ width: 0 }}
@@ -116,7 +116,7 @@ export function ProgressBar({ value, color = '#923BFF', className, height = 8, g
 }
 
 /* --------------------------- Level ring ----------------------------- */
-export function LevelRing({ level, progress, size = 64, color = '#923BFF', children }: { level: number; progress: number; size?: number; color?: string; children?: ReactNode }) {
+export function LevelRing({ level, progress, size = 64, color = '#8c6239', children }: { level: number; progress: number; size?: number; color?: string; children?: ReactNode }) {
   const r = (size - 8) / 2;
   const c = 2 * Math.PI * r;
   return (
@@ -207,7 +207,7 @@ export function Toggle({ checked, onChange, label, hint, className }: { checked:
           sfx.toggle();
           onChange(!checked);
         }}
-        className={cn('relative h-7 w-12 shrink-0 rounded-full transition-colors', checked ? 'bg-gradient-to-r from-brand to-violet' : 'bg-white/12')}
+        className={cn('relative h-7 w-12 shrink-0 rounded-full transition-colors', checked ? 'bg-gradient-to-r from-brand to-violet' : 'bg-card-2')}
       >
         <motion.span layout transition={{ type: 'spring', stiffness: 600, damping: 32 }} className={cn('absolute top-0.5 h-6 w-6 rounded-full bg-white shadow', checked ? 'end-0.5' : 'start-0.5')} />
       </button>
@@ -219,11 +219,11 @@ export function Toggle({ checked, onChange, label, hint, className }: { checked:
 export function PageHeader({ title, subtitle, rightSlot, onBack, transparent, className, backTo }: { title: ReactNode; subtitle?: ReactNode; rightSlot?: ReactNode; onBack?: () => void; transparent?: boolean; className?: string; backTo?: string }) {
   const navigate = useNavigate();
   return (
-    <header className={cn('sticky top-0 z-30 flex items-center gap-2 px-3 pt-[calc(env(safe-area-inset-top)+10px)] pb-2.5 safe-top', !transparent && 'glass-strong border-b border-white/5', className)}>
+    <header className={cn('sticky top-0 z-30 flex items-center gap-2 px-3 pt-[calc(env(safe-area-inset-top)+10px)] pb-2.5 safe-top', !transparent && 'glass-strong border-b border-line', className)}>
       <motion.button
         whileTap={{ scale: 0.9 }}
         onClick={() => (onBack ? onBack() : backTo ? navigate(backTo) : navigate(-1))}
-        className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/6 text-ink border border-white/5"
+        className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/6 text-ink border border-line"
         aria-label="back"
       >
         <ArrowLeft className="h-5 w-5 rtl:rotate-180" />
@@ -262,7 +262,7 @@ export function GemIcon({ size = 16, className }: { size?: number; className?: s
       <defs>
         <linearGradient id="gemG" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#B6F6FB" />
-          <stop offset="0.5" stopColor="#27D8E8" />
+          <stop offset="0.5" stopColor="#2f8a83" />
           <stop offset="1" stopColor="#5269D9" />
         </linearGradient>
       </defs>
@@ -279,7 +279,7 @@ export function CurrencyPill({ kind = 'coins', value, className, onClick }: { ki
     <motion.div
       whileTap={onClick ? { scale: 0.95 } : undefined}
       onClick={onClick}
-      className={cn('inline-flex h-9 items-center gap-1.5 rounded-full border border-white/8 bg-night/80 px-3 text-[14px] font-bold tabular', className)}
+      className={cn('inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-night/80 px-3 text-[14px] font-bold tabular', className)}
     >
       {kind === 'coins' ? <CoinIcon size={16} /> : <GemIcon size={16} />}
       <motion.span>{display}</motion.span>
